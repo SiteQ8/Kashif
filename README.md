@@ -67,7 +67,7 @@ This is optional and off until you fill it in. You type the address of a service
 
 ## Adding a pattern
 
-Each pattern is one entry of `RULES` in `index.html`: a name, how bad it is, the regular expression, and what to do. The table on the page is drawn from the same list.
+Each pattern is one entry of `RULES` in `index.html`: a name, how bad it is, the regular expression, and what to do. The table on the page is drawn from the same list. `node tests/scan.test.js` asks the page's own code what it finds in a few lines, so run it after a change.
 
 <!-- about -->
 ## The author and the book

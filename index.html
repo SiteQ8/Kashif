@@ -253,7 +253,7 @@ const RULES = [
   { id: 'email', name: 'Email address', sev: 'INFO', re: /\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,}\b/g, fix: 'Usual for the owner of a file, and personal data in a log or a customer list, where privacy laws apply.' },
   { id: 'ipv4', name: 'Internal address', sev: 'LOW', re: /\b(?:10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d{1,3}\.\d{1,3}\b/g, fix: 'It shows how the inside of your network is arranged. Take it out of anything public.' },
   { id: 'iban-kw', name: 'Kuwaiti IBAN', sev: 'HIGH', re: /\bKW\d{2} ?[A-Z]{4}(?: ?[0-9A-Z]{4}){5} ?[0-9A-Z]{2}\b/g, fix: 'The account number of a person or a company. Take it out of logs and code, and check whether you have to report it.' },
-  { id: 'iban', name: 'IBAN of another country', sev: 'MEDIUM', re: /\b(?:SA|AE|QA|BH|OM|JO|GB|DE|FR)\d{2}[A-Z0-9]{10,30}\b/g, fix: 'The account number of a person or a company. Take it out and check your rules for handling data.' },
+  { id: 'iban', name: 'IBAN of another country', sev: 'MEDIUM', re: /\b(?:SA|AE|QA|BH|OM|JO|GB|DE|FR)\d{2}(?:[A-Z0-9]{10,30}|(?: [A-Z0-9]{4}){3,7}(?: [A-Z0-9]{1,3})?)\b/g, fix: 'The account number of a person or a company. Take it out and check your rules for handling data.' },
   { id: 'cc', name: 'Payment card number', sev: 'CRITICAL', re: /\b(?:(?:4\d{3}|5[1-5]\d{2}|2(?:22[1-9]|2[3-9]\d|[3-6]\d{2}|7[01]\d|720)|6(?:011|5\d{2}))(?:[ -]?\d{4}){3}|3[47]\d{2}[ -]?\d{6}[ -]?\d{5}|4\d{12})\b/g, luhn: true, fix: 'Under PCI DSS this is an incident. Contain it, find out how far it went, and tell your acquirer as your response plan says. Never keep card numbers outside the card environment.' },
 ];
 const ORDER = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'], SAY = { CRITICAL: 'Critical', HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low', INFO: 'Information' };
@@ -288,7 +288,9 @@ function scanText(text, file) {
     const clean = hide(line, here);
     // a key with a name of its own is not also called a secret in plain text, though all of it stays masked
     const twice = f => f.rule.id === 'generic-secret' && here.some(o => o !== f && ORDER.indexOf(o.rule.sev) < ORDER.indexOf('MEDIUM') && (o.raw.includes(f.raw) || f.raw.includes(o.raw)));
-    for (const f of here) { if (twice(f)) continue; const k = f.rule.id + '|' + f.raw; if (seen.has(k)) continue; seen.add(k); f.ctx = clean.trim().slice(0, 300); all.push(f); }
+    // in user:password@host the end of the password and the host look like an email address, and naming them so would show how the password begins
+    const inAddress = f => f.rule.id === 'email' && here.some(o => (o.rule.id === 'conn-str' || o.rule.id === 'url-creds') && o.raw.includes(f.raw));
+    for (const f of here) { if (twice(f) || inAddress(f)) continue; const k = f.rule.id + '|' + f.raw; if (seen.has(k)) continue; seen.add(k); f.ctx = clean.trim().slice(0, 300); all.push(f); }
   });
   return all.sort((a, b) => ORDER.indexOf(a.rule.sev) - ORDER.indexOf(b.rule.sev) || a.line - b.line);
 }
