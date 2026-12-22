@@ -1,79 +1,116 @@
-<div align="center">
+<!-- logo -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="about/logo-dark.svg">
+    <img src="about/logo.svg" height="84" alt="Kashif">
+  </picture>
+</p>
+<!-- /logo -->
 
-# Kashif · كاشف
+# Kashif
 
-**Client-side Secrets & Sensitive Data Exposure Scanner**
+Kashif is a page where you paste code, a settings file, a log or a chat before you send it. It points to every key, password and card number it recognizes, says how bad each one is and what to do about it. The name is Arabic for one who reveals (كاشف).
 
-*Find the credentials you leaked, before someone else does.*
+The scan runs in the browser and sends nothing. There is no server behind the page, and it works with no internet.
 
-[![Live Tool](https://img.shields.io/badge/LIVE-siteq8.github.io%2FKashif-FFB454?style=for-the-badge)](https://siteq8.github.io/Kashif/)
-![License](https://img.shields.io/badge/license-MIT-4BD6A0?style=for-the-badge)
-![Privacy](https://img.shields.io/badge/telemetry-ZERO-FF5C5C?style=for-the-badge)
+<a href="https://siteq8.github.io/Kashif/"><img src="about/shot-en.webp" width="820" alt="The page after scanning the sample: how many findings of each kind, and the first ones with most of the secret hidden under a yellow highlight"></a>
 
-</div>
+## Run it
 
----
-
-## Why Kashif exists
-
-Every breach post-mortem has the same paragraph: *a credential was exposed in a repo, a log, a paste, a chat.* Secrets leak constantly, in commit diffs, CI logs, `.env` files, Slack exports, support tickets, even messages to AI assistants. Most people only find out after the crypto-miners do.
-
-**Kashif** (Arabic: *revealer*) is a zero-install, zero-telemetry scanner you can hand to any developer, analyst, or auditor. Paste anything. Get an exposure report in seconds. **Nothing ever leaves the browser.**
-
-## Features
-
-| Capability | Detail |
-|---|---|
-| 🔑 **35+ signature patterns** | AWS, GitHub, GitLab, Anthropic, OpenAI, Stripe, Slack, Google, Azure, Twilio, SendGrid, npm, PyPI, Hugging Face, Telegram, Shopify, DigitalOcean, JWTs, private key blocks, DB connection strings, and more |
-| 🧮 **Shannon entropy engine** | Catches *unknown* secret formats, high-entropy strings that look machine-generated |
-| 💳 **Luhn validation** | Payment card detection with checksum verification (PCI DSS relevance flagged) |
-| 🌍 **Gulf-region PII** | Kuwait & GCC IBAN detection, internal IP disclosure, email PII with GDPR/DPPR context |
-| ✦ **AI triage (optional)** | Bring your own Anthropic API key, get blast-radius analysis and ordered rotation steps per finding. **Only masked values are sent, never the raw secret** |
-| 📊 **Severity scoring** | CRITICAL → INFO with per-finding remediation guidance |
-| 📄 **Export** | One-click Markdown or JSON exposure reports (all values masked) |
-| 📁 **Multi-file** | Drag-and-drop entire config directories, logs, diffs |
-| 🔒 **100% client-side** | Single HTML file. No backend. No analytics. Auditable in one read |
-
-## Use it
-
-**Hosted:** https://siteq8.github.io/Kashif/
-
-**Local / air-gapped:** download `index.html`, open it. That's it, works fully offline (fonts degrade gracefully).
+Open [siteq8.github.io/Kashif](https://siteq8.github.io/Kashif/), or take a copy and open the file:
 
 ```bash
-git clone https://github.com/SiteQ8/Kashif.git && open Kashif/index.html
+git clone https://github.com/SiteQ8/Kashif.git
+# then open Kashif/index.html in a browser, there is nothing to build
 ```
 
-## When to reach for it
+Paste the text or drop files on the page, several at once if you like, up to 5 MB each, and press Scan. The sample on the page shows what a result looks like.
 
-- Pre-commit sanity check before pushing
-- Reviewing a repo you inherited
-- Auditing CI/CD logs and pipeline output
-- Checking a chat/ticket/paste **before** sharing it
-- Incident response: scoping what a leaked file actually contained
-- Security awareness demos: the built-in **DEMO SAMPLE** is training-ready
+## What it recognizes
 
-## If Kashif finds a real secret
+There are 35 patterns:
 
-1. **Revoke first, investigate second.** Assume it was copied the moment it was exposed.
-2. Rotate the credential and audit its usage logs (CloudTrail, GitHub security log, provider dashboards).
-3. Purge it from git history (`git filter-repo` / BFG), deleting the file is not enough.
-4. Fix the root cause: secrets manager + pre-commit hooks + least-privilege scoped tokens with expiry.
+| How bad | What |
+|---|---|
+| Critical | Keys of AWS, GitHub, GitLab, Stripe, Google Cloud, Azure storage, DigitalOcean and language model services, private keys, database addresses with a password in them, passwords inside web addresses, payment card numbers |
+| High | Slack, Google, Twilio, SendGrid, npm, PyPI, Hugging Face, Telegram, Shopify and Heroku keys, JSON web tokens, Kuwaiti IBANs |
+| Medium | Passwords and secrets written in the code, authorization headers, Stripe test keys, IBANs of nine other countries |
+| Low | Internal addresses |
+| Information | Email addresses |
 
-## Privacy model
+A card number counts only when its check digit is right. Beyond the patterns, a string of 28 characters or more that looks too random to be a word is reported too, with its entropy.
 
-Scanning is pure in-browser JavaScript, **zero network calls**. The only optional network call is AI triage, which goes directly from *your* browser to `api.anthropic.com` using *your* key, carrying only the secret **type**, location, and a **masked** context line. Your key lives in page memory and is never persisted.
+## What you get
 
-## Contributing
+- The line each secret stands in, with every secret on it masked.
+- What to do: where to revoke it, what to read afterwards, what to use in its place.
+- A report in Markdown or JSON, with masked values only.
 
-New detection rules welcome, each rule is a single object (regex + severity + remediation). PRs to `RULES` in `index.html`.
+## Asking a model about a finding
 
----
+This is optional and off until you fill it in. You type the address of a service that accepts the common chat completions request, the name of its model, and a key if it needs one. It can be a service on your own machine. Kashif then sends the kind of secret, where it is and its masked line, and shows the answer. The three fields are kept only until you close the page.
 
-<div align="center">
+## Limits
 
-Built by **[Ali AlEnezi](https://3li.info)** · [@SiteQ8](https://github.com/SiteQ8) · Kuwait 🇰🇼
+- It recognizes shapes. A password in plain words has none, so finding nothing is not proof that nothing is there.
+- It does not check whether a key still works.
+- A secret that appears several times in a file is reported once, at its first line.
+- It reads text one line at a time, so a value broken over two lines is missed, and of a private key it marks the first line only.
+- Scan only files that are yours or that you have permission to read.
 
-*Part of an open-source Gulf-region security tooling suite: [Marsad](https://github.com/SiteQ8) · Ghirbal · KWTWatch · Diwan*
+## When the secret is real
+
+1. Revoke it first. Assume it was copied the moment it was shared.
+2. Issue a new one, and read the log of the service for the time the old one was out.
+3. Take it out of the git history with `git filter-repo` or BFG. Deleting the file is not enough.
+4. Keep secrets in a vault, check commits before they are saved, and give each key the least access and an end date.
+
+## Adding a pattern
+
+Each pattern is one entry of `RULES` in `index.html`: a name, how bad it is, the regular expression, and what to do. The table on the page is drawn from the same list.
+
+<!-- about -->
+## The author and the book
+
+<a href="https://cyberingulf.3li.info/"><img src="about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
+
+Kashif is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
+
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When a new kind of key begins to show up in leaked files, its shape and the way to revoke it are added to Kashif, and the pages on data loss are reviewed against it. It adds:
+
+- What a developer does when a key leaks: revoke it before investigating, read the log of its use, then clean the history of the repository (chapter 9, Application Security and Open Banking)
+- Checking a file or a message before it is shared, with the account numbers, cards and addresses that the data chapter protects (chapter 10, Data Protection and Privacy Engineering)
+- A practical lesson for awareness sessions that anyone can try, on a sample with several secrets in it (chapter 21, People, Culture and Workforce)
+
+The [About page](https://siteq8.github.io/Kashif/about/) shows where each of these lands in the book.
+
+<br clear="both">
+
+<div dir="rtl">
+
+## عن الأداة والكتاب
+
+<a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+
+كاشف صفحة تلصق فيها شيفرة أو سجلا أو محادثة قبل أن ترسلها، فتدلك على كل مفتاح أو كلمة مرور أو رقم بطاقة تعرفه، وتقول ما الذي تفعله بكل منها، والفحص كله داخل متصفحك.
+
+أعدها [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+
+تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+
+حين يظهر نوع جديد من المفاتيح في الملفات المسربة يضاف شكله وخطوات إلغائه إلى كاشف، ثم يراجع عليه ما كتب في فصل البيانات عن منع التسرب.
+
+- ما يفعله المطور حين يتسرب مفتاحه: يلغيه قبل أن يحقق، ثم يقرأ سجل استخدامه، ثم ينظف تاريخ المستودع (الفصل 9، أمن التطبيقات والتطوير الآمن)
+- فحص الملف أو الرسالة قبل المشاركة، ومعه أرقام الآيبان والبطاقات والبريد التي يحميها فصل البيانات (الفصل 11، أمن البيانات والخصوصية)
+- درس عملي في التوعية يجربه غير المختص، بعينة فيها أكثر من سر واحد (الفصل 17، العنصر البشري والتوعية الأمنية)
+
+في [صفحة عن الأداة](https://siteq8.github.io/Kashif/about/ar/) موضع كل إضافة من فصول الكتاب.
+
+<br clear="both">
 
 </div>
+<!-- /about -->
+
+## License
+
+MIT, see [LICENSE](LICENSE).

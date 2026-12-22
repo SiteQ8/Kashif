@@ -2,358 +2,413 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kashif — Secrets & Sensitive Data Exposure Scanner</title>
-<meta name="description" content="Client-side secrets scanner. Detect exposed API keys, tokens, credentials and PII in code, configs and logs. Nothing leaves your browser.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kashif: find the secret before someone else does</title>
+<meta name="description" content="Paste code, a settings file, a log or a chat before you share it. Kashif points to the keys, passwords and card numbers in it and says what to do about each. The scan stays in your browser.">
+<link rel="icon" type="image/svg+xml" href="about/mark.svg">
 <style>
-:root{
-  --ink:#0A0E14; --panel:#10161F; --panel2:#151D28; --line:#1E2936;
-  --text:#C7D3DF; --dim:#6B7A8C; --amber:#FFB454; --amber-glow:rgba(255,180,84,.14);
-  --crit:#FF5C5C; --high:#FFB454; --med:#E8D24B; --low:#59A7FF; --info:#7A8CA0; --ok:#4BD6A0;
-  --mono:'JetBrains Mono',monospace; --sans:'Space Grotesk',sans-serif;
+/* Kashif: the petrol and yellow of its mark, and findings on paper under a highlighter */
+@font-face { font-family: 'Alexandria'; font-weight: 400; font-display: swap; src: url('about/fonts/alexandria-latin-400.woff2') format('woff2'); }
+@font-face { font-family: 'Alexandria'; font-weight: 600; font-display: swap; src: url('about/fonts/alexandria-latin-600.woff2') format('woff2'); }
+@font-face { font-family: 'Alexandria'; font-weight: 600; font-display: swap; src: url('about/fonts/alexandria-arabic-600.woff2') format('woff2'); unicode-range: U+0600-06FF; }
+:root {
+  color-scheme: light;
+  --bg: #1f4e5f; --well: #163a48; --line: #40748a; --edge: #9cc0cd; --text: #f7fbfc; --dim: #d2e4ea;
+  --accent: #ffd56b; --on-accent: #12303b;
+  --paper: #f7fafa; --ink: #12303b; --soft: #48636f; --rule: #cfdde2; --rim: #6b8894;
+  --critical: #a61b1b; --high: #8f4300; --medium: #6b5500; --low: #1c5a9c;
+  --face: 'Alexandria', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{background:var(--ink);color:var(--text);font-family:var(--sans);min-height:100vh}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-  background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(255,255,255,.012) 2px 4px)}
-.wrap{max-width:1180px;margin:0 auto;padding:0 24px;position:relative;z-index:1}
-header{border-bottom:1px solid var(--line);background:rgba(10,14,20,.9);backdrop-filter:blur(8px);position:sticky;top:0;z-index:50}
-.hbar{display:flex;align-items:center;gap:14px;padding:14px 0}
-.logo{width:34px;height:34px;flex:none}
-.brand{font-weight:700;font-size:1.15rem;letter-spacing:.04em}
-.brand .ar{font-size:.85rem;color:var(--amber);margin-left:8px;font-weight:400}
-.tagline{margin-left:auto;font-family:var(--mono);font-size:.7rem;color:var(--dim);display:flex;align-items:center;gap:8px}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);animation:pulse 2.2s infinite}
-@keyframes pulse{50%{opacity:.4}}
-.hero{padding:56px 0 34px;text-align:left;max-width:820px}
-.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.22em;color:var(--amber);text-transform:uppercase;margin-bottom:14px}
-h1{font-size:clamp(1.9rem,4.5vw,3.1rem);line-height:1.12;font-weight:700;color:#EAF0F6}
-h1 .hl{color:var(--amber);position:relative}
-.sub{margin-top:16px;color:var(--dim);font-size:1.02rem;line-height:1.65;max-width:640px}
-.sub b{color:var(--text);font-weight:500}
-.privacy-pill{display:inline-flex;align-items:center;gap:8px;margin-top:18px;border:1px solid var(--line);border-radius:99px;padding:7px 14px;font-family:var(--mono);font-size:.72rem;color:var(--ok)}
-.grid{display:grid;grid-template-columns:1fr;gap:20px;padding-bottom:80px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.card-h{display:flex;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
-.card-h .n{color:var(--amber)}
-.pad{padding:18px}
-textarea{width:100%;min-height:230px;background:var(--ink);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:.82rem;line-height:1.6;padding:14px;resize:vertical;outline:none;transition:border-color .2s}
-textarea:focus{border-color:var(--amber)}
-.controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
-.btn{font-family:var(--mono);font-size:.8rem;font-weight:700;letter-spacing:.06em;padding:11px 22px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;transition:.18s}
-.btn:hover{border-color:var(--amber);color:var(--amber)}
-.btn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
-.btn-primary{background:var(--amber);color:#1A1206;border-color:var(--amber)}
-.btn-primary:hover{background:#FFC575;color:#1A1206;box-shadow:0 0 24px var(--amber-glow)}
-.btn-ghost{background:transparent}
-.drop{border:1.5px dashed var(--line);border-radius:8px;padding:26px;text-align:center;color:var(--dim);font-family:var(--mono);font-size:.78rem;margin-top:14px;transition:.2s;cursor:pointer}
-.drop.over,.drop:hover{border-color:var(--amber);color:var(--amber);background:var(--amber-glow)}
-.filelist{margin-top:10px;font-family:var(--mono);font-size:.72rem;color:var(--dim)}
-.filelist span{color:var(--amber)}
-.statbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1px;background:var(--line)}
-.stat{background:var(--panel);padding:16px 18px}
-.stat .v{font-family:var(--mono);font-size:1.7rem;font-weight:700}
-.stat .l{font-family:var(--mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-top:4px}
-.v.c-crit{color:var(--crit)} .v.c-high{color:var(--high)} .v.c-med{color:var(--med)} .v.c-low{color:var(--low)} .v.c-info{color:var(--info)} .v.c-ok{color:var(--ok)}
-.finding{border-bottom:1px solid var(--line);padding:16px 18px;animation:reveal .5s ease both}
-.finding:last-child{border-bottom:0}
-@keyframes reveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.f-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.sev{font-family:var(--mono);font-size:.64rem;font-weight:700;letter-spacing:.14em;padding:3px 9px;border-radius:4px;text-transform:uppercase}
-.sev-CRITICAL{background:rgba(255,92,92,.14);color:var(--crit);border:1px solid rgba(255,92,92,.4)}
-.sev-HIGH{background:rgba(255,180,84,.12);color:var(--high);border:1px solid rgba(255,180,84,.4)}
-.sev-MEDIUM{background:rgba(232,210,75,.1);color:var(--med);border:1px solid rgba(232,210,75,.35)}
-.sev-LOW{background:rgba(89,167,255,.1);color:var(--low);border:1px solid rgba(89,167,255,.35)}
-.sev-INFO{background:rgba(122,140,160,.12);color:var(--info);border:1px solid rgba(122,140,160,.35)}
-.f-name{font-weight:700;font-size:.95rem;color:#EAF0F6}
-.f-loc{font-family:var(--mono);font-size:.7rem;color:var(--dim);margin-left:auto}
-.f-snippet{margin-top:10px;background:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px 13px;font-family:var(--mono);font-size:.76rem;line-height:1.7;overflow-x:auto;white-space:pre}
-.f-snippet mark{background:var(--amber-glow);color:var(--amber);border-radius:3px;padding:1px 4px;border:1px solid rgba(255,180,84,.45);text-shadow:0 0 10px rgba(255,180,84,.5);font-weight:700}
-.f-fix{margin-top:9px;font-size:.82rem;color:var(--dim);line-height:1.6}
-.f-fix b{color:var(--ok);font-weight:500}
-.f-actions{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
-.btn-sm{font-size:.68rem;padding:6px 13px}
-.ai-out{margin-top:10px;border-left:2px solid var(--amber);background:var(--panel2);border-radius:0 6px 6px 0;padding:12px 14px;font-size:.82rem;line-height:1.65;color:var(--text);white-space:pre-wrap;display:none}
-.empty{padding:44px 18px;text-align:center;color:var(--dim);font-family:var(--mono);font-size:.78rem;line-height:2}
-.empty .big{font-size:2rem;display:block;margin-bottom:6px;filter:grayscale(1);opacity:.5}
-.scanline{position:relative;overflow:hidden}
-.scanline.active::after{content:"";position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--amber),transparent);box-shadow:0 0 18px var(--amber);animation:scan 1s ease-in-out;top:0}
-@keyframes scan{from{top:0}to{top:100%}}
-.ai-settings{display:none;margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:14px;background:var(--panel2)}
-.ai-settings.open{display:block}
-.ai-settings label{font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:6px}
-.ai-settings input{width:100%;background:var(--ink);border:1px solid var(--line);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:.78rem;padding:9px 12px;outline:none}
-.ai-settings input:focus{border-color:var(--amber)}
-.ai-note{font-size:.72rem;color:var(--dim);margin-top:8px;font-family:var(--mono);line-height:1.6}
-footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--dim);font-family:var(--mono);font-size:.72rem;line-height:2}
-footer a{color:var(--amber);text-decoration:none}
-.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--amber);color:var(--amber);font-family:var(--mono);font-size:.75rem;padding:10px 20px;border-radius:8px;z-index:99;display:none}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media(max-width:640px){.f-loc{margin-left:0;width:100%}.hero{padding:36px 0 22px}}
+* { box-sizing: border-box; }
+html, body { margin: 0; overflow-x: clip; }
+body { display: flex; flex-direction: column; min-height: 100vh; background: var(--bg); color: var(--text); font: 400 1rem/1.6 var(--face); -webkit-text-size-adjust: 100%; }
+main { flex: 1; }
+h1, h2, h3, p, dl, dd, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2, h3 { font-weight: 600; line-height: 1.3; }
+h1 { font-size: clamp(2rem, 1.3rem + 2.2vw, 3rem); letter-spacing: -.02em; line-height: 1.18; text-wrap: balance; }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.0625rem; }
+img { display: block; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.wrap { width: min(1240px, 100% - 48px); margin-inline: auto; }
+.skip { position: absolute; left: 12px; top: -80px; z-index: 5; padding: 12px 16px; background: var(--accent); color: var(--on-accent); }
+.skip:focus { top: 12px; }
+
+.top { background: var(--well); }
+.top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px; min-height: 72px; padding-block: 8px; }
+.brand { display: inline-flex; align-items: center; gap: 12px; color: var(--text); font-weight: 600; font-size: 1.125rem; text-decoration: none; }
+.brand span { color: var(--dim); }
+.links { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--dim); font-size: .9375rem; text-decoration: none; }
+.link:hover { color: var(--text); text-decoration: underline; text-underline-offset: .28em; }
+
+.scan { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 40px 80px; padding-block: 56px 64px; }
+.scan .lead { margin-top: 20px; color: var(--dim); font-size: 1.125rem; }
+label { display: block; margin-bottom: 8px; color: var(--dim); }
+.box { width: 100%; min-height: 48px; padding: 8px 14px; border: 1px solid var(--edge); border-radius: 4px; background: var(--well); color: var(--text); }
+textarea.box { min-height: 260px; padding-block: 12px; font: .875rem/1.65 var(--mono); resize: vertical; }
+::placeholder { color: var(--dim); opacity: 1; }
+.drop { width: 100%; min-height: 56px; margin-top: 12px; padding: 12px 16px; border: 1px dashed var(--edge); border-radius: 4px; background: none; color: var(--dim); }
+.drop:hover, .drop.over { border-color: var(--accent); color: var(--text); }
+.files { margin-top: 12px; color: var(--dim); overflow-wrap: anywhere; }
+.acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 20px; border: 1px solid var(--edge); border-radius: 4px; background: none; line-height: 1.3; }
+.btn:hover { border-color: var(--accent); }
+.btn.first { min-width: 8rem; border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.btn:active { transform: translateY(1px); }
+.btn.small { min-height: 44px; padding: 4px 16px; font-size: .9375rem; }
+.model { margin-top: 32px; border-block: 1px solid var(--line); }
+.model summary { display: flex; align-items: center; min-height: 52px; cursor: pointer; font-weight: 600; }
+.model summary::marker, .model summary::-webkit-details-marker { display: none; content: ''; }
+.model summary::before { content: ''; width: 8px; height: 8px; margin: 0 14px 0 4px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.model[open] summary::before { transform: rotate(45deg); }
+.model p { margin-bottom: 16px; color: var(--dim); }
+.model label { margin-top: 12px; }
+.model .box { margin-bottom: 4px; }
+.model .last { margin: 16px 0 24px; }
+
+/* what is found is read on paper, under a highlighter */
+.paper { background: var(--paper); color: var(--ink); }
+.paper .wrap { padding-block: 56px 72px; }
+.paper .wrap:not([hidden]) ~ .wrap { padding-top: 0; }
+.paper :focus-visible { outline-color: var(--bg); }
+.paper .btn { border-color: var(--rim); }
+.paper .btn:hover { border-color: var(--ink); background: var(--rule); }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
+.head .acts { margin: 0; }
+.figures { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 24px; border-block: 1px solid var(--rule); }
+.figures > div { padding: 12px 12px 16px 0; }
+.figures dt { color: var(--soft); font-size: .9375rem; }
+.figures dd { font-weight: 600; font-size: 1.75rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.finding { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 4px 32px; padding-block: 24px; border-bottom: 1px solid var(--rule); }
+.finding .where { color: var(--soft); font-size: .9375rem; overflow-wrap: anywhere; }
+.finding pre { margin: 12px 0 0; overflow-x: auto; font: .9375rem/1.9 var(--mono); }
+.finding mark { padding: 3px 4px; background: var(--accent); color: var(--ink); }
+.finding p { max-width: 52em; margin-top: 8px; color: var(--soft); }
+.finding .acts { gap: 0 24px; margin-top: 4px; }
+.finding .acts button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font-size: .9375rem; text-decoration: underline; text-decoration-color: var(--rim); text-underline-offset: .28em; }
+.finding .acts button:hover { text-decoration-color: var(--ink); text-decoration-thickness: 2px; }
+.finding .said { margin-top: 16px; padding: 16px 20px; background: var(--rule); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.CRITICAL { color: var(--critical); } .HIGH { color: var(--high); } .MEDIUM { color: var(--medium); } .LOW { color: var(--low); } .INFO { color: var(--soft); }
+.sev { font-weight: 600; }
+.nothing { padding-block: 28px; border-bottom: 1px solid var(--rule); color: var(--soft); }
+.under { max-width: 46em; margin-top: 12px; color: var(--soft); }
+.rules { margin-top: 24px; border-top: 1px solid var(--rule); }
+.rules > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 4px 32px; padding-block: 16px; border-bottom: 1px solid var(--rule); }
+.steps { counter-reset: step; margin-top: 24px; border-top: 1px solid var(--rule); }
+.steps li { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 4px 32px; padding-block: 16px; border-bottom: 1px solid var(--rule); }
+.steps b { font-weight: 600; }
+
+.toast { position: fixed; right: 24px; bottom: 24px; z-index: 4; max-width: min(420px, 100% - 48px); padding: 12px 20px; background: var(--ink); color: var(--text); border-radius: 4px; visibility: hidden; }
+.toast.show { visibility: visible; }
+.foot { background: var(--well); color: var(--dim); font-size: .9375rem; }
+.foot p { max-width: 62em; padding-block: 24px 32px; }
+
+@media (max-width: 960px) {
+  .scan { display: flex; flex-direction: column; gap: 0; padding-block: 40px 48px; }
+  .scan > div:first-child { display: contents; }
+  .scan > div:last-child { order: 1; margin-top: 32px; }
+  .model { order: 2; }
+  .figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .figures > div:nth-child(n+4) { border-top: 1px solid var(--rule); }
+}
+@media (max-width: 640px) {
+  .wrap { width: calc(100% - 32px); }
+  textarea.box { min-height: 200px; }
+  .acts .btn { flex: 1 1 auto; }
+  .finding, .rules > div, .steps li { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: no-preference) { .btn, .link, .drop { transition: background-color .15s, border-color .15s, color .15s; } }
 </style>
+<meta property="og:image" content="https://siteq8.github.io/Kashif/about/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="about/guide.css">
 </head>
 <body>
-<header><div class="wrap hbar">
-  <svg class="logo" viewBox="0 0 34 34" fill="none" aria-hidden="true">
-    <circle cx="15" cy="15" r="9.5" stroke="#FFB454" stroke-width="2.4"/>
-    <line x1="22" y1="22" x2="30" y2="30" stroke="#FFB454" stroke-width="3" stroke-linecap="round"/>
-    <circle cx="15" cy="15" r="3.2" fill="#FF5C5C"/>
-  </svg>
-  <div class="brand">KASHIF<span class="ar">كاشف</span></div>
-  <div class="tagline"><span class="dot"></span>100% CLIENT-SIDE · v1.0</div>
-</div></header>
+<a class="skip" href="#src">Skip to the content</a>
 
-<main class="wrap">
-  <section class="hero">
-    <div class="eyebrow">Secrets & Sensitive Data Exposure Scanner</div>
-    <h1>Find the credentials you leaked <span class="hl">before someone else does.</span></h1>
-    <p class="sub">Paste code, configs, logs, commit diffs, or chat transcripts. Kashif detects <b>35+ secret types</b> — cloud keys, tokens, private keys, connection strings — plus high-entropy strings and exposed PII, with severity scoring, remediation guidance, and optional <b>AI-powered triage</b>.</p>
-    <div class="privacy-pill">🔒 Zero network calls during scanning — everything runs in your browser</div>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="about/mark.svg" width="40" height="40" alt="">Kashif <span lang="ar">كاشف</span></a>
+    <nav class="links" aria-label="Site">
+      <a class="link sq-l" href="about/"><span data-l="ar" lang="ar">عن الأداة</span><span data-l="en" lang="en">About</span></a>
+      <button type="button" class="link sq-l" data-tour><span data-l="ar" lang="ar">جولة</span><span data-l="en" lang="en">Tour</span></button>
+      <a class="link" href="https://github.com/SiteQ8/Kashif">Code on GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<div class="scan wrap">
+  <div>
+    <h1>Find the secret before someone else does</h1>
+    <p class="lead">Kashif reads what you are about to share, points to every key, password and card number it recognizes, and says what to do about each. The scan stays in your browser and sends nothing.</p>
+    <details class="model" id="service">
+      <summary>Ask a model about a finding</summary>
+      <p>Optional. Kashif can send one finding to a language model of your choice and ask how bad the leak would be and what to do first. It sends the kind of secret, where it is and the line with every secret in it masked, to the address you type here and nowhere else.</p>
+      <label for="where">Address of the service</label><input class="box" id="where" type="url" placeholder="http://localhost:11434/v1/chat/completions" spellcheck="false">
+      <label for="modelName">Name of the model</label><input class="box" id="modelName" spellcheck="false">
+      <label for="key">Key, if the service needs one</label><input class="box" type="password" id="key" autocomplete="off">
+      <p class="last">Any service that accepts the common chat completions request will do. The three fields are kept only until you close the page.</p>
+    </details>
+  </div>
+  <div>
+    <label for="src">Paste code, settings, a log or a chat</label>
+    <textarea class="box" id="src" spellcheck="false" placeholder="What you paste is read here, in your browser, and sent nowhere."></textarea>
+    <button type="button" class="drop" id="drop">Drop files here, or choose them</button>
+    <input type="file" id="fileInput" multiple hidden aria-label="Files to read">
+    <p class="files" id="files" role="status" hidden></p>
+    <div class="acts" id="acts">
+      <button type="button" class="btn first" id="scanBtn">Scan</button>
+      <button type="button" class="btn" id="demoBtn">Try the sample</button>
+      <button type="button" class="btn" id="clearBtn">Clear</button>
+    </div>
+  </div>
+</div>
+
+<div class="paper">
+  <section class="wrap" id="results" hidden>
+    <div class="head">
+      <h2 id="found" tabindex="-1"></h2>
+      <div class="acts">
+        <button type="button" class="btn small" id="askAll">Ask a model about the worst five</button>
+        <button type="button" class="btn small" id="mdBtn">Save the report</button>
+        <button type="button" class="btn small" id="jsonBtn">Save as JSON</button>
+      </div>
+    </div>
+    <p class="under" id="isSample" hidden><b>Demo data:</b> the file is a hardcoded sample that only shows how the tool works. Every key and name in it is made up.</p>
+    <dl class="figures" id="summary"></dl>
+    <div id="findings"></div>
   </section>
 
-  <div class="grid">
-    <section class="card scanline" id="inputCard">
-      <div class="card-h"><span class="n">01</span> INPUT</div>
-      <div class="pad">
-        <textarea id="src" spellcheck="false" placeholder="Paste anything here… source code, .env files, YAML, terraform, CI logs, git diffs, Slack exports.
+  <section class="wrap" aria-labelledby="looks">
+    <h2 id="looks">What it looks for</h2>
+    <p class="under"><span id="count"></span> patterns, and any long string that looks too random to be a word. A card number counts only when its check digit is right.</p>
+    <dl class="rules" id="rules"></dl>
+  </section>
 
-Try it: click DEMO SAMPLE below."></textarea>
-        <div class="drop" id="drop" role="button" tabindex="0">⇪ Drop files here or click to browse (multi-file supported)</div>
-        <input type="file" id="fileInput" multiple hidden>
-        <div class="filelist" id="filelist"></div>
-        <div class="controls">
-          <button class="btn btn-primary" id="scanBtn">▶ SCAN</button>
-          <button class="btn" id="demoBtn">DEMO SAMPLE</button>
-          <button class="btn btn-ghost" id="clearBtn">CLEAR</button>
-          <button class="btn btn-ghost" id="aiToggle">⚙ AI TRIAGE SETTINGS</button>
-        </div>
-        <div class="ai-settings" id="aiSettings">
-          <label for="apiKey">Anthropic API key (kept in memory only — never stored, never sent anywhere except api.anthropic.com)</label>
-          <input type="password" id="apiKey" placeholder="sk-ant-…" autocomplete="off">
-          <div class="ai-note">AI triage sends only the <b>masked</b> secret type, file location, and surrounding line context — never the raw secret value. Get a key at console.anthropic.com.</div>
-        </div>
-      </div>
-    </section>
+  <section class="wrap" aria-labelledby="then">
+    <h2 id="then">When the secret is real</h2>
+    <ol class="steps">
+      <li><b>Revoke it first</b><span>Assume it was copied the moment it was shared. Investigating comes after.</span></li>
+      <li><b>See who used it</b><span>Issue a new one, then read the log of the service for the time the old one was out.</span></li>
+      <li><b>Clean the history</b><span>Deleting the file is not enough, because git keeps every version. Use <code>git filter-repo</code> or BFG.</span></li>
+      <li><b>Close the door</b><span>Keep secrets in a vault, check every commit before it is saved, and give each key the least access and an end date.</span></li>
+    </ol>
+  </section>
+</div>
 
-    <section class="card" id="statsCard" style="display:none">
-      <div class="card-h"><span class="n">02</span> EXPOSURE SUMMARY</div>
-      <div class="statbar">
-        <div class="stat"><div class="v c-crit" id="sCrit">0</div><div class="l">Critical</div></div>
-        <div class="stat"><div class="v c-high" id="sHigh">0</div><div class="l">High</div></div>
-        <div class="stat"><div class="v c-med" id="sMed">0</div><div class="l">Medium</div></div>
-        <div class="stat"><div class="v c-low" id="sLow">0</div><div class="l">Low</div></div>
-        <div class="stat"><div class="v c-info" id="sInfo">0</div><div class="l">Info / PII</div></div>
-        <div class="stat"><div class="v c-ok" id="sLines">0</div><div class="l">Lines scanned</div></div>
-      </div>
-    </section>
-
-    <section class="card" id="resultsCard" style="display:none">
-      <div class="card-h"><span class="n">03</span> FINDINGS
-        <div style="margin-left:auto;display:flex;gap:8px">
-          <button class="btn btn-sm" id="aiAllBtn">✦ AI TRIAGE ALL</button>
-          <button class="btn btn-sm" id="mdBtn">↓ MD REPORT</button>
-          <button class="btn btn-sm" id="jsonBtn">↓ JSON</button>
-        </div>
-      </div>
-      <div id="findings"></div>
-    </section>
-  </div>
 </main>
 
-<footer><div class="wrap">
-  KASHIF كاشف — open-source secrets scanner · built by <a href="https://3li.info" rel="noopener">Ali AlEnezi</a> (<a href="https://github.com/SiteQ8" rel="noopener">@SiteQ8</a>)<br>
-  Detection engine: 35+ signature patterns · Shannon entropy analysis · Luhn validation · zero telemetry<br>
-  ⚠ If Kashif finds a real secret: <b style="color:#FFB454">revoke it immediately.</b> Rotation beats deletion — assume it was copied the moment it was exposed.
-</div></footer>
-<div class="toast" id="toast"></div>
-<script>
-/* ================= KASHIF DETECTION ENGINE ================= */
-const RULES=[
- // ---- CRITICAL: cloud & platform master credentials ----
- {id:"aws-akid",name:"AWS Access Key ID",sev:"CRITICAL",re:/\b(A3T[A-Z0-9]|AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}\b/g,fix:"Deactivate the key in IAM immediately, audit CloudTrail for usage, rotate. Use IAM roles / STS instead of static keys."},
- {id:"aws-secret",name:"AWS Secret Access Key",sev:"CRITICAL",re:/(?:aws.{0,20})?(?:secret|SECRET).{0,15}['"=:\s]([A-Za-z0-9\/+=]{40})(?!\w)/g,grp:1,fix:"Rotate in IAM now. Check CloudTrail. Move to environment injection via Secrets Manager or SSM Parameter Store."},
- {id:"gh-pat",name:"GitHub Personal Access Token",sev:"CRITICAL",re:/\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,255}\b/g,fix:"Revoke at github.com/settings/tokens. Audit the security log for API usage. Use fine-grained PATs with minimal scopes and expiry."},
- {id:"gh-pat2",name:"GitHub Fine-grained PAT",sev:"CRITICAL",re:/\bgithub_pat_[A-Za-z0-9_]{22,255}\b/g,fix:"Revoke at github.com/settings/tokens and review the account security log."},
- {id:"gitlab-pat",name:"GitLab Personal Access Token",sev:"CRITICAL",re:/\bglpat-[A-Za-z0-9\-_]{20,}\b/g,fix:"Revoke under GitLab → Preferences → Access Tokens, then audit the audit-events log."},
- {id:"privkey",name:"Private Key Block",sev:"CRITICAL",re:/-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----/g,fix:"Treat the keypair as compromised: generate a new keypair, replace the public key everywhere, and revoke associated certificates."},
- {id:"stripe-live",name:"Stripe Live Secret Key",sev:"CRITICAL",re:/\b(sk|rk)_live_[0-9a-zA-Z]{20,}\b/g,fix:"Roll the key in Stripe Dashboard → Developers → API keys. Review recent API request logs for fraud."},
- {id:"anthropic",name:"Anthropic API Key",sev:"CRITICAL",re:/\bsk-ant-[A-Za-z0-9\-_]{20,}\b/g,fix:"Revoke at console.anthropic.com → API Keys and check usage logs for anomalies."},
- {id:"openai",name:"OpenAI API Key",sev:"CRITICAL",re:/\bsk-(?:proj-)?[A-Za-z0-9\-_]{20,}T3BlbkFJ[A-Za-z0-9\-_]{20,}\b/g,fix:"Revoke at platform.openai.com → API keys and review usage dashboard."},
- {id:"gcp-sa",name:"GCP Service Account Key (JSON)",sev:"CRITICAL",re:/"type"\s*:\s*"service_account"/g,fix:"Delete the key in IAM → Service Accounts → Keys, audit Cloud Audit Logs, prefer Workload Identity Federation."},
- {id:"azure-storage",name:"Azure Storage Account Key",sev:"CRITICAL",re:/AccountKey=[A-Za-z0-9+\/=]{86,88}/g,fix:"Regenerate the key in Azure Portal → Storage Account → Access keys. Prefer SAS tokens or Managed Identity."},
- {id:"do-pat",name:"DigitalOcean Token",sev:"CRITICAL",re:/\bdo[po]_v1_[a-f0-9]{64}\b/g,fix:"Revoke in DigitalOcean → API → Tokens and review team activity logs."},
- {id:"conn-str",name:"Database Connection String (embedded credentials)",sev:"CRITICAL",re:/\b(?:mongodb(?:\+srv)?|postgres(?:ql)?|mysql|mariadb|redis|rediss|amqps?|mssql):\/\/[^\s:\/@'"]+:[^\s@'"]+@[^\s'"]+/g,fix:"Rotate the DB password, restrict network access to the DB, and load the URI from a secrets manager — never commit it."},
- {id:"url-creds",name:"Credentials embedded in URL",sev:"CRITICAL",re:/\bhttps?:\/\/[^\s:\/@'"]+:[^\s@'"]{4,}@[^\s'"]+/g,fix:"Rotate the credential and switch to header-based auth or a credential helper."},
- // ---- HIGH ----
- {id:"slack",name:"Slack Token",sev:"HIGH",re:/\bxox[baprs]-[A-Za-z0-9\-]{10,}\b/g,fix:"Revoke via Slack app settings or api.slack.com/authentication/best-practices; audit workspace access logs."},
- {id:"slack-hook",name:"Slack Webhook URL",sev:"HIGH",re:/https:\/\/hooks\.slack\.com\/services\/T[A-Za-z0-9_\/]+/g,fix:"Regenerate the webhook in the Slack app config — anyone with the URL can post to your channel."},
- {id:"google-api",name:"Google API Key",sev:"HIGH",re:/\bAIza[0-9A-Za-z\-_]{35}\b/g,fix:"Regenerate in Google Cloud Console → Credentials, and add application/API restrictions to the new key."},
- {id:"twilio",name:"Twilio API Key / SID",sev:"HIGH",re:/\b(?:SK|AC)[0-9a-fA-F]{32}\b/g,fix:"Rotate in Twilio Console → API keys; SIDs alone are lower risk but pair them with rotated secrets."},
- {id:"sendgrid",name:"SendGrid API Key",sev:"HIGH",re:/\bSG\.[A-Za-z0-9_\-]{22}\.[A-Za-z0-9_\-]{43}\b/g,fix:"Delete and recreate in SendGrid → Settings → API Keys with minimal scopes."},
- {id:"npm",name:"npm Access Token",sev:"HIGH",re:/\bnpm_[A-Za-z0-9]{36}\b/g,fix:"Revoke at npmjs.com → Access Tokens; check for unauthorized package publishes."},
- {id:"pypi",name:"PyPI API Token",sev:"HIGH",re:/\bpypi-AgEIcHlwaS5vcmc[A-Za-z0-9\-_]{50,}\b/g,fix:"Revoke at pypi.org → Account settings → API tokens."},
- {id:"hf",name:"Hugging Face Token",sev:"HIGH",re:/\bhf_[A-Za-z0-9]{30,}\b/g,fix:"Revoke at huggingface.co/settings/tokens."},
- {id:"telegram",name:"Telegram Bot Token",sev:"HIGH",re:/\b\d{8,10}:AA[A-Za-z0-9_\-]{33}\b/g,fix:"Revoke via @BotFather (/revoke) — the token grants full bot control."},
- {id:"shopify",name:"Shopify Access Token",sev:"HIGH",re:/\bshp(?:at|ca|pa|ss)_[a-fA-F0-9]{32}\b/g,fix:"Uninstall/reinstall the app or rotate credentials in the Shopify Partner dashboard."},
- {id:"stripe-test",name:"Stripe Test Key",sev:"MEDIUM",re:/\b(sk|rk)_test_[0-9a-zA-Z]{20,}\b/g,fix:"Low direct risk, but rotate anyway — test keys reveal integration structure and shouldn't be committed."},
- {id:"jwt",name:"JSON Web Token",sev:"HIGH",re:/\beyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\b/g,fix:"Invalidate the session server-side if possible; shorten token TTLs; never log JWTs. Decode it (header/payload are plaintext) to see what was exposed."},
- {id:"heroku",name:"Heroku API Key (UUID in context)",sev:"HIGH",re:/(?:heroku|HEROKU).{0,20}\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/g,fix:"Regenerate at dashboard.heroku.com/account."},
- // ---- MEDIUM: generic assignments ----
- {id:"generic-secret",name:"Hardcoded Secret / Password Assignment",sev:"MEDIUM",re:/\b(?:password|passwd|pwd|secret|api[_-]?key|apikey|auth[_-]?token|access[_-]?token|client[_-]?secret)\b\s*[:=]\s*['"]([^'"\s]{8,})['"]/gi,grp:1,fix:"Move to environment variables or a secrets manager (Vault, AWS Secrets Manager, Azure Key Vault). Add the file to .gitignore and purge git history (git filter-repo / BFG)."},
- {id:"basic-auth",name:"Basic Auth Header",sev:"MEDIUM",re:/\bAuthorization:\s*Basic\s+[A-Za-z0-9+\/=]{16,}\b/gi,fix:"Base64 is not encryption — decode, rotate the credential, and move to token-based auth over TLS."},
- {id:"bearer",name:"Bearer Token in Header",sev:"MEDIUM",re:/\bAuthorization:\s*Bearer\s+[A-Za-z0-9\-_.=]{20,}\b/gi,fix:"Rotate the token and scrub logs/collections (Postman, HAR files) that captured it."},
- // ---- PII / INFO ----
- {id:"email",name:"Email Address (PII)",sev:"INFO",re:/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,fix:"Fine in code ownership contexts; a concern in datasets, logs, or public dumps under GDPR/Kuwait DPPR."},
- {id:"ipv4",name:"Internal IPv4 Address",sev:"LOW",re:/\b(?:10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d{1,3}\.\d{1,3}\b/g,fix:"Internal topology disclosure — useful to attackers for lateral movement planning. Scrub from public artifacts."},
- {id:"iban-kw",name:"Kuwait IBAN",sev:"HIGH",re:/\bKW\d{2}[A-Z]{4}[0-9A-Z]{22}\b/g,fix:"Financial PII — remove from logs/repos and assess disclosure obligations under CBK regulations."},
- {id:"iban",name:"IBAN (Generic)",sev:"MEDIUM",re:/\b(?:SA|AE|QA|BH|OM|JO|GB|DE|FR)\d{2}[A-Z0-9]{10,30}\b/g,fix:"Financial PII — scrub and review data-handling policy."},
- {id:"cc",name:"Payment Card Number (Luhn-valid)",sev:"CRITICAL",re:/\b(?:4\d{12}(?:\d{3})?|5[1-5]\d{14}|3[47]\d{13}|6(?:011|5\d{2})\d{12})\b/g,luhn:true,fix:"PAN exposure is a PCI DSS incident. Contain, assess scope, notify your acquirer per your IR plan. Never store PANs outside CDE."},
-];
-const SEV_ORDER={CRITICAL:0,HIGH:1,MEDIUM:2,LOW:3,INFO:4};
-const luhn=s=>{let d=s.replace(/\D/g,""),sum=0,alt=false;for(let i=d.length-1;i>=0;i--){let n=+d[i];if(alt){n*=2;if(n>9)n-=9}sum+=n;alt=!alt}return sum%10===0};
-const entropy=s=>{const f={};for(const c of s)f[c]=(f[c]||0)+1;return Object.values(f).reduce((a,n)=>{const p=n/s.length;return a-p*Math.log2(p)},0)};
-const mask=v=>v.length<=8?"••••••••":v.slice(0,4)+"•".repeat(Math.min(v.length-8,24))+v.slice(-4);
-const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+<footer class="foot"><div class="wrap"><p>Kashif is independent work by Ali AlEnezi, under the MIT license. Scan only files that are yours or that you have permission to read, and remember that finding nothing is not proof that nothing is there.</p></div></footer>
+<div class="toast" id="toast" role="status"></div>
 
-function scanText(text,fname){
-  const lines=text.split("\n"),findings=[],seen=new Set();
-  lines.forEach((line,i)=>{
-    for(const r of RULES){
-      r.re.lastIndex=0;let m;
-      while((m=r.re.exec(line))!==null){
-        const raw=r.grp?m[r.grp]:m[0];
-        if(!raw)continue;
-        if(r.luhn&&!luhn(raw))continue;
-        const key=r.id+"|"+raw;
-        if(seen.has(key))continue;seen.add(key);
-        findings.push({rule:r,raw,line:i+1,file:fname,ctx:line.trim().slice(0,300)});
-        if(!r.re.global)break;
+<script>
+/* one rule for each kind of secret: what it is called, how bad it is, how it is recognized, and what to do */
+const RULES = [
+  { id: 'aws-akid', name: 'AWS access key ID', sev: 'CRITICAL', re: /\b(A3T[A-Z0-9]|AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}\b/g, fix: 'Deactivate the key in IAM now and read CloudTrail for its use, then replace it. Use IAM roles or STS in place of a fixed key.' },
+  { id: 'aws-secret', name: 'AWS secret access key', sev: 'CRITICAL', re: /(?:aws.{0,20})?(?:secret|SECRET).{0,15}['"=:\s]([A-Za-z0-9\/+=]{40})(?!\w)/g, grp: 1, fix: 'Replace it in IAM now and check CloudTrail. Read it from Secrets Manager or Parameter Store in place of the file.' },
+  { id: 'gh-pat', name: 'GitHub personal access token', sev: 'CRITICAL', re: /\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,255}\b/g, fix: 'Revoke it at github.com/settings/tokens and read the security log for its use. Use a fine grained token with few permissions and an end date.' },
+  { id: 'gh-pat2', name: 'GitHub fine grained token', sev: 'CRITICAL', re: /\bgithub_pa[t]_[A-Za-z0-9_]{22,255}\b/g, fix: 'Revoke it at github.com/settings/tokens and read the security log of the account.' },
+  { id: 'gitlab-pat', name: 'GitLab personal access token', sev: 'CRITICAL', re: /\bglpat-[A-Za-z0-9\-_]{20,}\b/g, fix: 'Revoke it in GitLab under Preferences, Access tokens, then read the audit events.' },
+  { id: 'privkey', name: 'Private key', sev: 'CRITICAL', re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----/g, fix: 'Treat the pair as lost: make a new one, replace the public key everywhere it was used, and revoke the certificates issued for it.' },
+  { id: 'stripe-live', name: 'Stripe live key', sev: 'CRITICAL', re: /\b(sk|rk)_live_[0-9a-zA-Z]{20,}\b/g, fix: 'Roll the key in the Stripe dashboard under Developers, API keys, and look for payments you do not recognize.' },
+  { id: 'model-ant', name: 'Key of a language model service (sk-ant)', sev: 'CRITICAL', re: /\bsk-ant-[A-Za-z0-9\-_]{20,}\b/g, fix: 'Revoke it in the console of the service and look at its usage for the time it was out.' },
+  { id: 'model-sk', name: 'Key of a language model service (sk)', sev: 'CRITICAL', re: /\bsk-(?:proj-)?[A-Za-z0-9\-_]{20,}T3BlbkFJ[A-Za-z0-9\-_]{20,}\b/g, fix: 'Revoke it in the console of the service and look at its usage for the time it was out.' },
+  { id: 'gcp-sa', name: 'Google Cloud service account key', sev: 'CRITICAL', re: /"type"\s*:\s*"service_account"/g, fix: 'Delete the key in IAM under Service accounts, Keys, and read the audit logs. Prefer Workload Identity Federation, which needs no key file.' },
+  { id: 'azure-storage', name: 'Azure storage account key', sev: 'CRITICAL', re: /AccountKey=[A-Za-z0-9+\/=]{86,88}/g, fix: 'Regenerate it in the Azure portal under Storage account, Access keys. Prefer a managed identity or a SAS token.' },
+  { id: 'do-pat', name: 'DigitalOcean token', sev: 'CRITICAL', re: /\bdo[po]_v1_[a-f0-9]{64}\b/g, fix: 'Revoke it in DigitalOcean under API, Tokens, and read the activity of the team.' },
+  { id: 'conn-str', name: 'Database address with its password', sev: 'CRITICAL', re: /\b(?:mongodb(?:\+srv)?|postgres(?:ql)?|mysql|mariadb|redis|rediss|amqps?|mssql):\/\/[^\s:\/@'"]+:[^\s@'"]+@[^\s'"]+/g, fix: 'Change the password of the database, limit who can reach it, and read the address from a vault in place of the file.' },
+  { id: 'url-creds', name: 'Password inside a web address', sev: 'CRITICAL', re: /\bhttps?:\/\/[^\s:\/@'"]+:[^\s@'"]{4,}@[^\s'"]+/g, fix: 'Change the password and send it in a header, or leave it to a credential helper.' },
+  { id: 'slack', name: 'Slack token', sev: 'HIGH', re: /\bxox[baprs]-[A-Za-z0-9\-]{10,}\b/g, fix: 'Revoke it in the settings of the Slack app and read the access logs of the workspace.' },
+  { id: 'slack-hook', name: 'Slack webhook address', sev: 'HIGH', re: /https:\/\/hooks\.slack\.com\/services\/T[A-Za-z0-9_\/]+/g, fix: 'Make a new webhook in the settings of the Slack app. Anyone who has this address can post to your channel.' },
+  { id: 'google-api', name: 'Google API key', sev: 'HIGH', re: /\bAIza[0-9A-Za-z\-_]{35}\b/g, fix: 'Regenerate it in the Google Cloud console under Credentials, and limit the new key to the applications and services that need it.' },
+  { id: 'twilio', name: 'Twilio key or account ID', sev: 'HIGH', re: /\b(?:SK|AC)[0-9a-fA-F]{32}\b/g, fix: 'Replace the key in the Twilio console under API keys. An account ID alone is less serious, and its secret should still be replaced.' },
+  { id: 'sendgrid', name: 'SendGrid API key', sev: 'HIGH', re: /\bSG\.[A-Za-z0-9_\-]{22}\.[A-Za-z0-9_\-]{43}\b/g, fix: 'Delete it in SendGrid under Settings, API keys, and make another with only the permissions it needs.' },
+  { id: 'npm', name: 'npm access token', sev: 'HIGH', re: /\bnpm_[A-Za-z0-9]{36}\b/g, fix: 'Revoke it at npmjs.com under Access tokens, and check that nobody published a package in your name.' },
+  { id: 'pypi', name: 'PyPI API token', sev: 'HIGH', re: /\bpypi-AgEIcHlwaS5vcmc[A-Za-z0-9\-_]{50,}\b/g, fix: 'Revoke it at pypi.org under Account settings, API tokens.' },
+  { id: 'hf', name: 'Hugging Face token', sev: 'HIGH', re: /\bhf_[A-Za-z0-9]{30,}\b/g, fix: 'Revoke it at huggingface.co/settings/tokens.' },
+  { id: 'telegram', name: 'Telegram bot token', sev: 'HIGH', re: /\b\d{8,10}:AA[A-Za-z0-9_\-]{33}\b/g, fix: 'Send /revoke to BotFather in Telegram. Whoever has the token controls the bot.' },
+  { id: 'shopify', name: 'Shopify access token', sev: 'HIGH', re: /\bshp(?:at|ca|pa|ss)_[a-fA-F0-9]{32}\b/g, fix: 'Install the app again, or replace its secret in the Shopify partner dashboard.' },
+  { id: 'stripe-test', name: 'Stripe test key', sev: 'MEDIUM', re: /\b(sk|rk)_test_[0-9a-zA-Z]{20,}\b/g, fix: 'It moves no money, but replace it anyway: it shows how your payments are built, and it does not belong in a commit.' },
+  { id: 'jwt', name: 'JSON web token', sev: 'HIGH', re: /\beyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\b/g, fix: 'End the session on the server if you can, shorten the life of tokens, and never log them. Its first two parts can be read by anyone, so see what they say.' },
+  { id: 'heroku', name: 'Heroku API key', sev: 'HIGH', re: /(?:heroku|HEROKU).{0,20}\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/g, fix: 'Regenerate it at dashboard.heroku.com/account.' },
+  { id: 'generic-secret', name: 'Password or secret written in the code', sev: 'MEDIUM', re: /\b(?:password|passwd|pwd|secret|api[_-]?key|apikey|auth[_-]?token|access[_-]?token|client[_-]?secret)\b\s*[:=]\s*['"]([^'"\s]{8,})['"]/gi, grp: 1, fix: 'Move it to an environment variable or a vault, add the file to .gitignore, and take it out of the git history with git filter-repo or BFG.' },
+  { id: 'basic-auth', name: 'Basic authorization header', sev: 'MEDIUM', re: /\bAuthorization:\s*Basic\s+[A-Za-z0-9+\/=]{16,}\b/gi, fix: 'Base64 is not encryption and anyone can turn it back. Change the password and move to tokens over TLS.' },
+  { id: 'bearer', name: 'Bearer token in a header', sev: 'MEDIUM', re: /\bAuthorization:\s*Bearer\s+[A-Za-z0-9\-_.=]{20,}\b/gi, fix: 'Replace the token and clean the logs and saved requests that hold it.' },
+  { id: 'email', name: 'Email address', sev: 'INFO', re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, fix: 'Usual for the owner of a file, and personal data in a log or a customer list, where privacy laws apply.' },
+  { id: 'ipv4', name: 'Internal address', sev: 'LOW', re: /\b(?:10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d{1,3}\.\d{1,3}\b/g, fix: 'It shows how the inside of your network is arranged. Take it out of anything public.' },
+  { id: 'iban-kw', name: 'Kuwaiti IBAN', sev: 'HIGH', re: /\bKW\d{2}[A-Z]{4}[0-9A-Z]{22}\b/g, fix: 'The account number of a person or a company. Take it out of logs and code, and check whether you have to report it.' },
+  { id: 'iban', name: 'IBAN of another country', sev: 'MEDIUM', re: /\b(?:SA|AE|QA|BH|OM|JO|GB|DE|FR)\d{2}[A-Z0-9]{10,30}\b/g, fix: 'The account number of a person or a company. Take it out and check your rules for handling data.' },
+  { id: 'cc', name: 'Payment card number', sev: 'CRITICAL', re: /\b(?:4\d{12}(?:\d{3})?|5[1-5]\d{14}|3[47]\d{13}|6(?:011|5\d{2})\d{12})\b/g, luhn: true, fix: 'Under PCI DSS this is an incident. Contain it, find out how far it went, and tell your acquirer as your response plan says. Never keep card numbers outside the card environment.' },
+];
+const ORDER = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'], SAY = { CRITICAL: 'Critical', HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low', INFO: 'For your information' };
+const luhn = s => { const d = s.replace(/\D/g, ''); let sum = 0, twice = false; for (let i = d.length - 1; i >= 0; i--) { let n = +d[i]; if (twice) { n *= 2; if (n > 9) n -= 9; } sum += n; twice = !twice; } return sum % 10 === 0; };
+const entropy = s => { const f = {}; for (const c of s) f[c] = (f[c] || 0) + 1; return Object.values(f).reduce((a, n) => { const p = n / s.length; return a - p * Math.log2(p); }, 0); };
+// enough of a value to recognize it and not enough to use it
+const mask = f => { const v = f.raw, dots = n => '•'.repeat(Math.min(n, 24)); if (f.rule.luhn) return dots(v.length - 4) + v.slice(-4); if (v.length <= 8) return dots(8); return v.length <= 16 ? v.slice(0, 2) + dots(v.length - 2) : v.slice(0, 4) + dots(v.length - 8) + v.slice(-4); };
+
+function scanText(text, file) {
+  const all = [], seen = new Set();
+  text.split('\n').forEach((line, i) => {
+    const here = [];
+    for (const rule of RULES) {
+      rule.re.lastIndex = 0; let m;
+      while ((m = rule.re.exec(line)) !== null) {
+        const raw = rule.grp ? m[rule.grp] : m[0];
+        if (!raw || (rule.luhn && !luhn(raw))) continue;
+        here.push({ rule, raw, line: i + 1, file });
       }
     }
-    // entropy pass: unlabeled high-entropy tokens
-    const toks=line.match(/\b[A-Za-z0-9+\/=_\-]{28,}\b/g)||[];
-    for(const t of toks){
-      if(seen.has("ent|"+t))continue;
-      if(findings.some(f=>f.raw===t||t.includes(f.raw)||f.raw.includes(t)))continue;
-      if(/^[0-9]+$/.test(t)||/^[a-f0-9\-]{36}$/i.test(t))continue;
-      const e=entropy(t);
-      if(e>4.2){seen.add("ent|"+t);
-        findings.push({rule:{id:"entropy",name:"High-Entropy String (possible secret)",sev:"MEDIUM",fix:"Shannon entropy "+e.toFixed(2)+" bits/char — statistically resembles a generated secret. Verify what it is; if it's a credential, rotate it."},raw:t,line:i+1,file:fname,ctx:line.trim().slice(0,300)});}
+    // every secret on the line is masked, the longest first, before the line is shown, saved or sent
+    const hide = (text, list) => [...list].sort((a, b) => b.raw.length - a.raw.length).reduce((t, f) => t.split(f.raw).join(mask(f)), text);
+    // what is left may hold strings with no known shape that are too random to be words
+    for (const t of hide(line, here).match(/\b[A-Za-z0-9+\/=_\-]{28,}\b/g) || []) {
+      if ([...all, ...here].some(f => t.includes(f.raw) || f.raw.includes(t)) || /^[0-9]+$/.test(t) || /^[a-f0-9\-]{36}$/i.test(t)) continue;
+      const e = entropy(t);
+      if (e > 4.2) here.push({ rule: { id: 'entropy', name: 'Random looking string', sev: 'MEDIUM', fix: 'It carries ' + e.toFixed(2) + ' bits for each character, as a key or a token does. Find out what it is, and replace it if it opens anything.' }, raw: t, line: i + 1, file });
     }
+    const clean = hide(line, here);
+    for (const f of here) { const k = f.rule.id + '|' + f.raw; if (seen.has(k)) continue; seen.add(k); f.ctx = clean.trim().slice(0, 300); all.push(f); }
   });
-  return findings.sort((a,b)=>SEV_ORDER[a.rule.sev]-SEV_ORDER[b.rule.sev]||a.line-b.line);
+  return all.sort((a, b) => ORDER.indexOf(a.rule.sev) - ORDER.indexOf(b.rule.sev) || a.line - b.line);
 }
-/* ================= UI ================= */
-const $=id=>document.getElementById(id);
-let RESULTS=[],FILES=[];
-const toast=msg=>{const t=$("toast");t.textContent=msg;t.style.display="block";setTimeout(()=>t.style.display="none",2600)};
 
-$("scanBtn").onclick=async()=>{
-  const card=$("inputCard");card.classList.add("active");setTimeout(()=>card.classList.remove("active"),1100);
-  RESULTS=[];let totalLines=0;
-  const pasted=$("src").value;
-  if(pasted.trim()){RESULTS.push(...scanText(pasted,"pasted-input"));totalLines+=pasted.split("\n").length}
-  for(const f of FILES){RESULTS.push(...scanText(f.text,f.name));totalLines+=f.text.split("\n").length}
-  RESULTS.sort((a,b)=>SEV_ORDER[a.rule.sev]-SEV_ORDER[b.rule.sev]);
-  render(totalLines);
-};
-function render(totalLines){
-  const c={CRITICAL:0,HIGH:0,MEDIUM:0,LOW:0,INFO:0};
-  RESULTS.forEach(f=>c[f.rule.sev]++);
-  $("sCrit").textContent=c.CRITICAL;$("sHigh").textContent=c.HIGH;$("sMed").textContent=c.MEDIUM;
-  $("sLow").textContent=c.LOW;$("sInfo").textContent=c.INFO;$("sLines").textContent=totalLines.toLocaleString();
-  $("statsCard").style.display="block";$("resultsCard").style.display="block";
-  const box=$("findings");box.innerHTML="";
-  if(!RESULTS.length){box.innerHTML='<div class="empty"><span class="big">✓</span>NO EXPOSED SECRETS DETECTED<br>Clean scan — but absence of evidence is not evidence of absence. Keep secrets out of code by design.</div>';return}
-  RESULTS.forEach((f,idx)=>{
-    const d=document.createElement("div");d.className="finding";d.style.animationDelay=(idx*0.04)+"s";
-    const masked=mask(f.raw);
-    let ctxHtml=esc(f.ctx);
-    const rawEsc=esc(f.raw);
-    if(ctxHtml.includes(rawEsc))ctxHtml=ctxHtml.replace(rawEsc,"<mark>"+esc(masked)+"</mark>");
-    d.innerHTML=`<div class="f-top"><span class="sev sev-${f.rule.sev}">${f.rule.sev}</span>
-      <span class="f-name">${esc(f.rule.name)}</span>
-      <span class="f-loc">${esc(f.file)} : line ${f.line}</span></div>
-      <div class="f-snippet">${ctxHtml}</div>
-      <div class="f-fix"><b>REMEDIATE →</b> ${esc(f.rule.fix)}</div>
-      <div class="f-actions"><button class="btn btn-sm" data-ai="${idx}">✦ AI TRIAGE</button>
-      <button class="btn btn-sm" data-copy="${idx}">COPY MASKED</button></div>
-      <div class="ai-out" id="ai-${idx}"></div>`;
-    box.appendChild(d);
-  });
-  box.querySelectorAll("[data-ai]").forEach(b=>b.onclick=()=>aiTriage(+b.dataset.ai));
-  box.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(mask(RESULTS[+b.dataset.copy].raw));toast("Masked value copied")});
+/* the page */
+const $ = id => document.getElementById(id);
+const make = (tag, props = {}, ...kids) => { const el = Object.assign(document.createElement(tag), props); el.append(...kids); return el; };
+let RESULTS = [], FILES = [], SAMPLE = false, hush;
+const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(hush); hush = setTimeout(() => t.classList.remove('show'), 2800); };
+
+function scan() {
+  const pasted = $('src').value; RESULTS = []; let lines = 0;
+  if (!pasted.trim() && !FILES.length) { $('src').focus(); toast('Paste something or choose a file first'); return false; }
+  if (pasted.trim()) { RESULTS.push(...scanText(pasted, SAMPLE ? 'deploy.sh' : 'what you pasted')); lines += pasted.split('\n').length; }
+  for (const f of FILES) { RESULTS.push(...scanText(f.text, f.name)); lines += f.text.split('\n').length; }
+  RESULTS.sort((a, b) => ORDER.indexOf(a.rule.sev) - ORDER.indexOf(b.rule.sev));
+  render(lines); return true;
 }
-/* ---- AI triage (optional, user's own key, masked data only) ---- */
-async function aiTriage(idx){
-  const key=$("apiKey").value.trim();
-  if(!key){$("aiSettings").classList.add("open");toast("Add your Anthropic API key first");return}
-  const f=RESULTS[idx],out=$("ai-"+idx);
-  out.style.display="block";out.textContent="✦ Analyzing…";
-  const redactedCtx=f.ctx.replace(f.raw,mask(f.raw));
-  try{
-    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",
-      headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
-      body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:400,messages:[{role:"user",
-        content:`You are a security incident triage assistant. A secrets scanner found this (secret value is MASKED):\n\nType: ${f.rule.name}\nSeverity: ${f.rule.sev}\nFile: ${f.file}, line ${f.line}\nContext line (redacted): ${redactedCtx}\n\nIn under 150 words give: (1) realistic blast radius if this leaked publicly, (2) the exact revocation/rotation steps in order, (3) one prevention control to stop recurrence. Be direct and specific.`}]})});
-    const data=await r.json();
-    out.textContent=data?.content?.filter(b=>b.type==="text").map(b=>b.text).join("\n")||("Error: "+(data?.error?.message||"no response"));
-  }catch(e){out.textContent="Request failed: "+e.message+" (check the key and network)"}
+function render(lines) {
+  const n = RESULTS.length;
+  $('found').textContent = n ? n + (n === 1 ? ' thing to look at' : ' things to look at') : 'Nothing found';
+  $('summary').replaceChildren(...ORDER.map(s => { const k = RESULTS.filter(f => f.rule.sev === s).length; return make('div', {}, make('dt', { textContent: s === 'INFO' ? 'Information' : SAY[s] }), make('dd', { textContent: k, className: k ? s : '' })); }), make('div', {}, make('dt', { textContent: 'Lines read' }), make('dd', { textContent: lines.toLocaleString('en') })));
+  $('isSample').hidden = !SAMPLE; $('askAll').hidden = $('mdBtn').hidden = $('jsonBtn').hidden = !n;
+  $('findings').replaceChildren(...(n ? RESULTS.map(show) : [make('p', { className: 'nothing', textContent: 'No pattern matched. That is a good sign and not proof: a password in plain words has no shape to recognize.' })]));
+  $('results').hidden = false;
 }
-$("aiAllBtn").onclick=async()=>{
-  if(!$("apiKey").value.trim()){$("aiSettings").classList.add("open");toast("Add your Anthropic API key first");return}
-  const top=RESULTS.map((f,i)=>({f,i})).filter(x=>["CRITICAL","HIGH"].includes(x.f.rule.sev)).slice(0,5);
-  if(!top.length){toast("No critical/high findings to triage");return}
-  for(const x of top)await aiTriage(x.i);
-};
-/* ---- files ---- */
-const drop=$("drop"),fi=$("fileInput");
-drop.onclick=()=>fi.click();
-drop.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")fi.click()};
-["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
-["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
-drop.addEventListener("drop",e=>loadFiles(e.dataTransfer.files));
-fi.onchange=()=>loadFiles(fi.files);
-async function loadFiles(list){
-  for(const f of list){
-    if(f.size>5*1024*1024){toast(f.name+" skipped (>5 MB)");continue}
-    const text=await f.text();FILES.push({name:f.name,text});
-  }
-  $("filelist").innerHTML=FILES.length?("LOADED: "+FILES.map(f=>"<span>"+esc(f.name)+"</span>").join(" · ")):"";
+function show(f) {
+  const line = make('pre', { tabIndex: 0 }), masked = mask(f), at = f.ctx.indexOf(masked); line.setAttribute('aria-label', 'The line, with its secrets masked');
+  if (at < 0) line.textContent = f.ctx; else line.append(f.ctx.slice(0, at), make('mark', { textContent: masked }), f.ctx.slice(at + masked.length));
+  const said = make('div', { className: 'said', hidden: true }); said.setAttribute('role', 'status'); f.said = said;
+  return make('article', { className: 'finding' },
+    make('div', {}, make('div', { className: 'sev ' + f.rule.sev, textContent: f.rule.sev === 'INFO' ? 'Information' : SAY[f.rule.sev] }), make('div', { className: 'where', textContent: 'Line ' + f.line }), make('div', { className: 'where', textContent: f.file })),
+    make('div', {}, make('h3', { textContent: f.rule.name }), line, make('p', { textContent: f.rule.fix }),
+      make('div', { className: 'acts' },
+        make('button', { type: 'button', textContent: 'Ask a model about it', onclick: () => askAbout(f) }),
+        make('button', { type: 'button', textContent: 'Copy it masked', onclick: () => navigator.clipboard.writeText(masked).then(() => toast('The masked value is copied'), () => toast('The browser did not allow copying')) })), said));
 }
-$("clearBtn").onclick=()=>{$("src").value="";FILES=[];$("filelist").innerHTML="";$("statsCard").style.display="none";$("resultsCard").style.display="none"};
-$("aiToggle").onclick=()=>$("aiSettings").classList.toggle("open");
-/* ---- demo ---- */
-$("demoBtn").onclick=()=>{$("src").value=`# deploy.sh — accidentally committed
-export AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
-export AWS_SECRET_ACCESS_KEY="wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
-DATABASE_URL=postgres://admin:Sup3rS3cret!@db.internal.corp:5432/prod
-# CI config
-github_token: ghp_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
-slack_webhook: https://hooks.slack.com/serv${"ices"}/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX
-api_key = "AIzaSyA-EXAMPLE-EXAMPLE-EXAMPLE-EXAMPL"
-# customer export (why is this in a repo?)
-contact: fahad.almutairi@example.com.kw
-card_on_file: 4111111111111111
-server: 192.168.10.44
-jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4ifQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c`;toast("Demo sample loaded — hit SCAN")};
-/* ---- reports ---- */
-const dl=(name,content,type)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click()};
-$("mdBtn").onclick=()=>{
-  const ts=new Date().toISOString();
-  let md=`# KASHIF Exposure Report\n\nGenerated: ${ts}\nFindings: ${RESULTS.length}\n\n| # | Severity | Type | Location | Masked Value |\n|---|----------|------|----------|--------------|\n`;
-  RESULTS.forEach((f,i)=>md+=`| ${i+1} | ${f.rule.sev} | ${f.rule.name} | ${f.file}:${f.line} | \`${mask(f.raw)}\` |\n`);
-  md+=`\n## Remediation\n\n`;RESULTS.forEach((f,i)=>md+=`**${i+1}. ${f.rule.name}** — ${f.rule.fix}\n\n`);
-  md+=`\n---\n*Generated by Kashif كاشف — client-side secrets scanner. All secret values masked.*\n`;
-  dl("kashif-report.md",md,"text/markdown");toast("Markdown report downloaded");
+$('scanBtn').onclick = () => { if (scan()) $('results').scrollIntoView({ block: 'start' }); };
+$('src').addEventListener('input', () => { SAMPLE = false; });
+$('clearBtn').onclick = () => { $('src').value = ''; FILES = []; SAMPLE = false; $('files').hidden = true; $('results').hidden = true; $('src').focus(); };
+
+/* files are read here and stay here */
+const drop = $('drop'), picker = $('fileInput');
+drop.onclick = () => picker.click();
+for (const e of ['dragover', 'dragenter']) drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); });
+for (const e of ['dragleave', 'drop']) drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); });
+drop.addEventListener('drop', e => load(e.dataTransfer.files));
+picker.onchange = () => { load(picker.files); };
+async function load(list) {
+  for (const f of [...list]) { if (f.size > 5 * 1024 * 1024) { toast(f.name + ' is larger than 5 MB and was left out'); continue; } FILES.push({ name: f.name, text: await f.text() }); }
+  picker.value = ''; $('files').textContent = 'To be read: ' + FILES.map(f => f.name).join(', '); $('files').hidden = !FILES.length;
+}
+
+/* a sample to try. Its keys are put together here, so that no scanner takes this file for a leak */
+const DEMO = () => ['# deploy.sh', 'export AWS_ACCESS_KEY_ID=' + 'AKIA' + 'IOSFODNN7EXAMPLE', 'export AWS_SECRET_ACCESS_KEY="wJalrXUtnFEMI/K7MDENG/' + 'bPxRfiCYEXAMPLEKEY"', 'DATABASE_URL=postgres://admin:' + 'Sup3rS3cret!@db.internal.example:5432/prod', '', '# settings of the pipeline', 'github_token: ' + 'ghp' + '_' + 'A'.repeat(36), 'slack_webhook: https://hooks.slack.com/' + 'services/T00000000/B00000000/' + 'X'.repeat(24), 'api_key = "' + 'AIza' + 'SyA-EXAMPLE-EXAMPLE-EXAMPLE-EXAMPL"', '', '# a customer record that should not be here', 'contact: fahad@example.com', 'card_on_file: ' + '4111' + '111111111111', 'server: 192.168.10.44', 'jwt=' + ['eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9', 'eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4ifQ', 'SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c'].join('.')].join('\n');
+const sample = () => { $('src').value = DEMO(); FILES = []; $('files').hidden = true; SAMPLE = true; scan(); };
+$('demoBtn').onclick = () => { sample(); $('results').scrollIntoView({ block: 'start' }); };
+// the tour points at findings, so it brings some first
+document.addEventListener('click', e => {
+  const button = e.target.closest('[data-tour]');
+  if (!button || !$('results').hidden) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if ($('src').value.trim() || FILES.length) scan(); else sample();
+  setTimeout(() => button.click());
+}, true);
+
+/* reports, with every value masked */
+const save = (name, text, type) => { const a = make('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+$('mdBtn').onclick = () => {
+  const cell = s => String(s).replace(/\|/g, '\\|');
+  save('kashif-report.md', ['# What Kashif found', '', `${RESULTS.length} findings, ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC. Every value is masked.`, '', '| | How bad | What | Where | Masked value |', '|---|---|---|---|---|',
+    ...RESULTS.map((f, i) => `| ${i + 1} | ${SAY[f.rule.sev]} | ${cell(f.rule.name)} | ${cell(f.file)}, line ${f.line} | \`${cell(mask(f))}\` |`), '', '## What to do', '', ...RESULTS.map((f, i) => `${i + 1}. **${f.rule.name}.** ${f.rule.fix}`), ''].join('\n'), 'text/markdown');
 };
-$("jsonBtn").onclick=()=>{
-  dl("kashif-report.json",JSON.stringify({generated:new Date().toISOString(),tool:"Kashif v1.0",findings:RESULTS.map(f=>({severity:f.rule.sev,type:f.rule.name,file:f.file,line:f.line,masked:mask(f.raw),remediation:f.rule.fix}))},null,2),"application/json");
-  toast("JSON report downloaded");
+$('jsonBtn').onclick = () => save('kashif-report.json', JSON.stringify({ generated: new Date().toISOString(), tool: 'Kashif v1.0', findings: RESULTS.map(f => ({ severity: f.rule.sev, type: f.rule.name, file: f.file, line: f.line, masked: mask(f), remediation: f.rule.fix })) }, null, 2), 'application/json');
+
+/* asking a model whose address the visitor types; only the masked line is sent */
+const ready = () => {
+  const empty = ['where', 'modelName'].find(id => !$(id).value.trim());
+  if (!empty) return true;
+  $('service').open = true; $(empty).focus(); toast('Type the address of the service and the name of the model first'); return false;
 };
+async function askAbout(f) {
+  if (!ready()) return;
+  f.said.hidden = false; f.said.textContent = 'Asking';
+  const headers = { 'Content-Type': 'application/json' }, key = $('key').value.trim(); if (key) headers.Authorization = 'Bearer ' + key;
+  const content = `You are a security incident triage assistant. A secrets scanner found this (secret value is MASKED):\n\nType: ${f.rule.name}\nSeverity: ${f.rule.sev}\nFile: ${f.file}, line ${f.line}\nContext line (redacted): ${f.ctx}\n\nIn under 150 words give: (1) realistic blast radius if this leaked publicly, (2) the exact revocation/rotation steps in order, (3) one prevention control to stop recurrence. Be direct and specific.`;
+  try {
+    const r = await fetch($('where').value.trim(), { method: 'POST', headers, body: JSON.stringify({ model: $('modelName').value.trim(), max_tokens: 400, messages: [{ role: 'user', content }] }) });
+    const d = await r.json(); if (!r.ok || d.error) throw new Error((d.error && (d.error.message || d.error)) || 'the service answered ' + r.status);
+    f.said.textContent = d.choices[0].message.content;
+  } catch (e) { f.said.textContent = 'No answer: ' + e.message; }
+}
+$('askAll').onclick = async () => {
+  const worst = RESULTS.filter(f => f.rule.sev === 'CRITICAL' || f.rule.sev === 'HIGH').slice(0, 5);
+  if (!worst.length) { toast('Nothing critical or high to ask about'); return; }
+  if (ready()) for (const f of worst) await askAbout(f);
+};
+
+/* the list of what it knows, from the rules themselves */
+$('count').textContent = RULES.length;
+$('rules').append(...ORDER.map(s => make('div', {}, make('dt', { className: 'sev ' + s, textContent: s === 'INFO' ? 'Information' : SAY[s] }), make('dd', { textContent: RULES.filter(r => r.sev === s).map(r => r.name).join(', ') }))));
 </script>
+<!-- guide -->
+<dialog class="sq sq-notice" id="sq-notice" aria-labelledby="sq-nh" aria-describedby="sq-np">
+  <div class="sq-in">
+    <img src="about/mark.svg" width="52" height="52" alt="">
+    <h2 id="sq-nh"><span data-l="ar" lang="ar" dir="rtl">تنويه</span><span data-l="en" lang="en" dir="ltr">Disclaimer</span></h2>
+    <p id="sq-np"><span data-l="ar" lang="ar" dir="rtl">كاشف عمل مستقل لعلي العنزي، وهو يفحص داخل متصفحك ولا يرسل شيئا إلا إذا سألت نموذجا لغويا تكتب عنوانه بنفسك، وعندها تخفى الأسرار قبل الإرسال، وعدم العثور على شيء لا يعني خلو الملف، فلا تفحص به إلا ملفات لك أو معك إذن بقراءتها.</span><span data-l="en" lang="en" dir="ltr">Kashif is independent work by Ali AlEnezi. It scans inside your browser and sends nothing, unless you ask a language model whose address you type yourself, and then every secret it found is masked first. Finding nothing is not proof that nothing is there. Scan only files that are yours or that you have permission to read.</span></p>
+    <div class="sq-go">
+      <button type="button" class="sq-btn" data-enter autofocus><span data-l="ar" lang="ar" dir="rtl">ابدأ الاستخدام</span><span data-l="en" lang="en" dir="ltr">Continue</span></button>
+      <button type="button" class="sq-text" data-tour><span data-l="ar" lang="ar" dir="rtl">جولة في الأداة</span><span data-l="en" lang="en" dir="ltr">Take the tour</span></button>
+      <button type="button" class="sq-text" data-sq-lang><span data-l="ar" lang="ar" dir="rtl">English</span><span data-l="en" lang="en" dir="ltr">العربية</span></button>
+    </div>
+  </div>
+</dialog>
+<dialog class="sq sq-tour" id="sq-tour" aria-label="جولة في الأداة | A tour of the tool">
+  <div class="sq-ring" aria-hidden="true"></div>
+  <div class="sq-card">
+    <p class="sq-n"></p>
+    <div aria-live="polite">
+      <div class="sq-step" data-at="#src" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ما تريد إرساله</span><span data-l="en" lang="en" dir="ltr">What you are about to send</span></h2><p><span data-l="ar" lang="ar" dir="rtl">ألصق النص هنا، وما تراه الآن عينة بمفاتيح مختلقة.</span><span data-l="en" lang="en" dir="ltr">Paste the text here. What you see now is a sample with made up keys.</span></p></div>
+      <div class="sq-step" data-at="#drop" hidden><h2><span data-l="ar" lang="ar" dir="rtl">أو الملفات</span><span data-l="en" lang="en" dir="ltr">Or the files</span></h2><p><span data-l="ar" lang="ar" dir="rtl">اسحب عدة ملفات معا إن شئت، وحد كل ملف 5 ميغابايت.</span><span data-l="en" lang="en" dir="ltr">Drop several at once if you like, up to 5 MB each.</span></p></div>
+      <div class="sq-step" data-at="#summary" hidden><h2><span data-l="ar" lang="ar" dir="rtl">كم وجد</span><span data-l="en" lang="en" dir="ltr">How much it found</span></h2><p><span data-l="ar" lang="ar" dir="rtl">عدد ما وجد في كل درجة من درجات الخطورة وعدد الأسطر المقروءة.</span><span data-l="en" lang="en" dir="ltr">How many findings there are of each kind, from critical to information, and how many lines were read.</span></p></div>
+      <div class="sq-step" data-at="#findings .finding" hidden><h2><span data-l="ar" lang="ar" dir="rtl">السر في موضعه</span><span data-l="en" lang="en" dir="ltr">The secret in its place</span></h2><p><span data-l="ar" lang="ar" dir="rtl">السطر الذي ورد فيه وقد أخفي أكثره، وتحته ما تفعله.</span><span data-l="en" lang="en" dir="ltr">The line it stands in, with most of it hidden, and under it what to do.</span></p></div>
+      <div class="sq-step" data-at="#rules" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ما يعرفه كاشف</span><span data-l="en" lang="en" dir="ltr">What Kashif knows</span></h2><p><span data-l="ar" lang="ar" dir="rtl">قائمة الأنواع التي يتعرف عليها مرتبة على خطورتها.</span><span data-l="en" lang="en" dir="ltr">The kinds of secrets it recognizes, the most serious first.</span></p></div>
+    </div>
+    <div class="sq-go">
+      <button type="button" class="sq-btn" data-next><span class="more"><span data-l="ar" lang="ar" dir="rtl">التالي</span><span data-l="en" lang="en" dir="ltr">Next</span></span><span class="last"><span data-l="ar" lang="ar" dir="rtl">إنهاء</span><span data-l="en" lang="en" dir="ltr">Done</span></span></button>
+      <button type="button" class="sq-text" data-back><span data-l="ar" lang="ar" dir="rtl">السابق</span><span data-l="en" lang="en" dir="ltr">Back</span></button>
+      <button type="button" class="sq-text" data-end><span data-l="ar" lang="ar" dir="rtl">إنهاء الجولة</span><span data-l="en" lang="en" dir="ltr">End the tour</span></button>
+    </div>
+  </div>
+</dialog>
+<script src="about/guide.js" data-key="kashif-notice" defer></script>
+<!-- /guide -->
 </body>
 </html>
