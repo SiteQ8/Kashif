@@ -29,6 +29,7 @@ h1, h2, h3 { font-weight: 600; line-height: 1.3; }
 h1 { font-size: clamp(2rem, 1.3rem + 2.2vw, 3rem); letter-spacing: -.02em; line-height: 1.18; text-wrap: balance; }
 h2 { font-size: 1.5rem; }
 h3 { font-size: 1.0625rem; }
+p, dd, li { text-wrap: pretty; }
 img { display: block; }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -85,9 +86,9 @@ textarea.box { min-height: 260px; padding-block: 12px; font: .875rem/1.65 var(--
 .figures dt { color: var(--soft); font-size: .9375rem; }
 .figures dd { font-weight: 600; font-size: 1.75rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .finding { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 4px 32px; padding-block: 24px; border-bottom: 1px solid var(--rule); }
-.finding .where { color: var(--soft); font-size: .9375rem; overflow-wrap: anywhere; }
+.finding .where { display: block; color: var(--soft); font-size: .9375rem; overflow-wrap: anywhere; }
 .finding pre { margin: 12px 0 0; overflow-x: auto; font: .9375rem/1.9 var(--mono); }
-.finding mark { padding: 3px 4px; background: var(--accent); color: var(--ink); }
+.finding mark { box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 3px 4px; background: var(--accent); color: var(--ink); }
 .finding p { max-width: 52em; margin-top: 8px; color: var(--soft); }
 .finding .acts { gap: 0 24px; margin-top: 4px; }
 .finding .acts button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font-size: .9375rem; text-decoration: underline; text-decoration-color: var(--rim); text-underline-offset: .28em; }
@@ -119,8 +120,11 @@ textarea.box { min-height: 260px; padding-block: 12px; font: .875rem/1.65 var(--
 @media (max-width: 640px) {
   .wrap { width: calc(100% - 32px); }
   textarea.box { min-height: 200px; }
-  .acts .btn { flex: 1 1 auto; }
+  .acts .btn { flex: 1 1 auto; padding-inline: 14px; }
+  .btn.first { min-width: 6rem; }
   .finding, .rules > div, .steps li { grid-template-columns: minmax(0, 1fr); }
+  .finding > div:first-child { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: baseline; }
+  .finding pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 }
 @media (prefers-reduced-motion: no-preference) { .btn, .link, .drop { transition: background-color .15s, border-color .15s, color .15s; } }
 </style>
@@ -209,14 +213,16 @@ textarea.box { min-height: 260px; padding-block: 12px; font: .875rem/1.65 var(--
 <div class="toast" id="toast" role="status"></div>
 
 <script>
+/* a name such as DB_PASSWORD, smtp.password, clientSecret or "api_key", for the rule about secrets in plain text */
+const NAMED = '[\\w.-]{0,80}(?:password|passwd|pwd|secret[_-]?key|secret|api[_-]?key|(?:auth|access|bot|refresh)[_-]?token|(?:private|encryption|signing)[_-]?key)';
 /* one rule for each kind of secret: what it is called, how bad it is, how it is recognized, and what to do */
 const RULES = [
   { id: 'aws-akid', name: 'AWS access key ID', sev: 'CRITICAL', re: /\b(A3T[A-Z0-9]|AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}\b/g, fix: 'Deactivate the key in IAM now and read CloudTrail for its use, then replace it. Use IAM roles or STS in place of a fixed key.' },
   { id: 'aws-secret', name: 'AWS secret access key', sev: 'CRITICAL', re: /(?:aws.{0,20})?(?:secret|SECRET).{0,15}['"=:\s]([A-Za-z0-9\/+=]{40})(?!\w)/g, grp: 1, fix: 'Replace it in IAM now and check CloudTrail. Read it from Secrets Manager or Parameter Store in place of the file.' },
-  { id: 'gh-pat', name: 'GitHub personal access token', sev: 'CRITICAL', re: /\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,255}\b/g, fix: 'Revoke it at github.com/settings/tokens and read the security log for its use. Use a fine grained token with few permissions and an end date.' },
-  { id: 'gh-pat2', name: 'GitHub fine grained token', sev: 'CRITICAL', re: /\bgithub_pa[t]_[A-Za-z0-9_]{22,255}\b/g, fix: 'Revoke it at github.com/settings/tokens and read the security log of the account.' },
+  { id: 'gh-pat', name: 'GitHub personal access token', sev: 'CRITICAL', re: /\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,255}\b/g, fix: 'Revoke it at github.com/settings/tokens and read the security log for its use. Use a fine-grained token with few permissions and an end date.' },
+  { id: 'gh-pat2', name: 'GitHub fine-grained token', sev: 'CRITICAL', re: /\bgithub_pa[t]_[A-Za-z0-9_]{22,255}\b/g, fix: 'Revoke it at github.com/settings/tokens and read the security log of the account.' },
   { id: 'gitlab-pat', name: 'GitLab personal access token', sev: 'CRITICAL', re: /\bglpat-[A-Za-z0-9\-_]{20,}\b/g, fix: 'Revoke it in GitLab under Preferences, Access tokens, then read the audit events.' },
-  { id: 'privkey', name: 'Private key', sev: 'CRITICAL', re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----/g, fix: 'Treat the pair as lost: make a new one, replace the public key everywhere it was used, and revoke the certificates issued for it.' },
+  { id: 'privkey', name: 'Private key', sev: 'CRITICAL', re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----(?:.*-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----)?/g, fix: 'Treat the pair as lost: make a new one, replace the public key everywhere it was used, and revoke the certificates issued for it.' },
   { id: 'stripe-live', name: 'Stripe live key', sev: 'CRITICAL', re: /\b(sk|rk)_live_[0-9a-zA-Z]{20,}\b/g, fix: 'Roll the key in the Stripe dashboard under Developers, API keys, and look for payments you do not recognize.' },
   { id: 'model-ant', name: 'Key of a language model service (sk-ant)', sev: 'CRITICAL', re: /\bsk-ant-[A-Za-z0-9\-_]{20,}\b/g, fix: 'Revoke it in the console of the service and look at its usage for the time it was out.' },
   { id: 'model-sk', name: 'Key of a language model service (sk)', sev: 'CRITICAL', re: /\bsk-(?:proj-)?[A-Za-z0-9\-_]{20,}T3BlbkFJ[A-Za-z0-9\-_]{20,}\b/g, fix: 'Revoke it in the console of the service and look at its usage for the time it was out.' },
@@ -238,31 +244,37 @@ const RULES = [
   { id: 'stripe-test', name: 'Stripe test key', sev: 'MEDIUM', re: /\b(sk|rk)_test_[0-9a-zA-Z]{20,}\b/g, fix: 'It moves no money, but replace it anyway: it shows how your payments are built, and it does not belong in a commit.' },
   { id: 'jwt', name: 'JSON web token', sev: 'HIGH', re: /\beyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\b/g, fix: 'End the session on the server if you can, shorten the life of tokens, and never log them. Its first two parts can be read by anyone, so see what they say.' },
   { id: 'heroku', name: 'Heroku API key', sev: 'HIGH', re: /(?:heroku|HEROKU).{0,20}\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/g, fix: 'Regenerate it at dashboard.heroku.com/account.' },
-  { id: 'generic-secret', name: 'Password or secret written in the code', sev: 'MEDIUM', re: /\b(?:password|passwd|pwd|secret|api[_-]?key|apikey|auth[_-]?token|access[_-]?token|client[_-]?secret)\b\s*[:=]\s*['"]([^'"\s]{8,})['"]/gi, grp: 1, fix: 'Move it to an environment variable or a vault, add the file to .gitignore, and take it out of the git history with git filter-repo or BFG.' },
+  { id: 'generic-secret', name: 'Password or secret in plain text', sev: 'MEDIUM', grp: 1,
+    // in quotes anywhere on the line, or without them when the line holds nothing else, as in .env, .properties and YAML files
+    re: new RegExp(`\\b${NAMED}['"]?\\s*(?:=>|[:=])\\s*['"]([^'"\\s]{8,})['"]|^\\s*(?:export\\s+|-\\s+)?${NAMED}(?:=|:\\s+(?=\\S*\\d))([^\\s'"(){}<>$;,]{8,})\\s*$`, 'gi'),
+    fix: 'Move it to an environment variable or a vault, add the file to .gitignore, and take it out of the git history with git filter-repo or BFG.' },
   { id: 'basic-auth', name: 'Basic authorization header', sev: 'MEDIUM', re: /\bAuthorization:\s*Basic\s+[A-Za-z0-9+\/=]{16,}\b/gi, fix: 'Base64 is not encryption and anyone can turn it back. Change the password and move to tokens over TLS.' },
   { id: 'bearer', name: 'Bearer token in a header', sev: 'MEDIUM', re: /\bAuthorization:\s*Bearer\s+[A-Za-z0-9\-_.=]{20,}\b/gi, fix: 'Replace the token and clean the logs and saved requests that hold it.' },
-  { id: 'email', name: 'Email address', sev: 'INFO', re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, fix: 'Usual for the owner of a file, and personal data in a log or a customer list, where privacy laws apply.' },
+  { id: 'email', name: 'Email address', sev: 'INFO', re: /\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,}\b/g, fix: 'Usual for the owner of a file, and personal data in a log or a customer list, where privacy laws apply.' },
   { id: 'ipv4', name: 'Internal address', sev: 'LOW', re: /\b(?:10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d{1,3}\.\d{1,3}\b/g, fix: 'It shows how the inside of your network is arranged. Take it out of anything public.' },
-  { id: 'iban-kw', name: 'Kuwaiti IBAN', sev: 'HIGH', re: /\bKW\d{2}[A-Z]{4}[0-9A-Z]{22}\b/g, fix: 'The account number of a person or a company. Take it out of logs and code, and check whether you have to report it.' },
+  { id: 'iban-kw', name: 'Kuwaiti IBAN', sev: 'HIGH', re: /\bKW\d{2} ?[A-Z]{4}(?: ?[0-9A-Z]{4}){5} ?[0-9A-Z]{2}\b/g, fix: 'The account number of a person or a company. Take it out of logs and code, and check whether you have to report it.' },
   { id: 'iban', name: 'IBAN of another country', sev: 'MEDIUM', re: /\b(?:SA|AE|QA|BH|OM|JO|GB|DE|FR)\d{2}[A-Z0-9]{10,30}\b/g, fix: 'The account number of a person or a company. Take it out and check your rules for handling data.' },
-  { id: 'cc', name: 'Payment card number', sev: 'CRITICAL', re: /\b(?:4\d{12}(?:\d{3})?|5[1-5]\d{14}|3[47]\d{13}|6(?:011|5\d{2})\d{12})\b/g, luhn: true, fix: 'Under PCI DSS this is an incident. Contain it, find out how far it went, and tell your acquirer as your response plan says. Never keep card numbers outside the card environment.' },
+  { id: 'cc', name: 'Payment card number', sev: 'CRITICAL', re: /\b(?:(?:4\d{3}|5[1-5]\d{2}|2(?:22[1-9]|2[3-9]\d|[3-6]\d{2}|7[01]\d|720)|6(?:011|5\d{2}))(?:[ -]?\d{4}){3}|3[47]\d{2}[ -]?\d{6}[ -]?\d{5}|4\d{12})\b/g, luhn: true, fix: 'Under PCI DSS this is an incident. Contain it, find out how far it went, and tell your acquirer as your response plan says. Never keep card numbers outside the card environment.' },
 ];
-const ORDER = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'], SAY = { CRITICAL: 'Critical', HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low', INFO: 'For your information' };
+const ORDER = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'], SAY = { CRITICAL: 'Critical', HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low', INFO: 'Information' };
 const luhn = s => { const d = s.replace(/\D/g, ''); let sum = 0, twice = false; for (let i = d.length - 1; i >= 0; i--) { let n = +d[i]; if (twice) { n *= 2; if (n > 9) n -= 9; } sum += n; twice = !twice; } return sum % 10 === 0; };
 const entropy = s => { const f = {}; for (const c of s) f[c] = (f[c] || 0) + 1; return Object.values(f).reduce((a, n) => { const p = n / s.length; return a - p * Math.log2(p); }, 0); };
 // enough of a value to recognize it and not enough to use it
 const mask = f => { const v = f.raw, dots = n => '•'.repeat(Math.min(n, 24)); if (f.rule.luhn) return dots(v.length - 4) + v.slice(-4); if (v.length <= 8) return dots(8); return v.length <= 16 ? v.slice(0, 2) + dots(v.length - 2) : v.slice(0, 4) + dots(v.length - 8) + v.slice(-4); };
 
 function scanText(text, file) {
-  const all = [], seen = new Set();
+  const all = [], seen = new Set(); let inKey = false;
   text.split('\n').forEach((line, i) => {
+    // a private key is one finding, at its first line
+    if (inKey) { inKey = !/-----END /.test(line); return; }
     const here = [];
     for (const rule of RULES) {
       rule.re.lastIndex = 0; let m;
       while ((m = rule.re.exec(line)) !== null) {
-        const raw = rule.grp ? m[rule.grp] : m[0];
+        const raw = rule.grp ? m.slice(1).find(Boolean) : m[0];
         if (!raw || (rule.luhn && !luhn(raw))) continue;
         here.push({ rule, raw, line: i + 1, file });
+        if (rule.id === 'privkey') inKey = !/-----END /.test(raw);
       }
     }
     // every secret on the line is masked, the longest first, before the line is shown, saved or sent
@@ -271,10 +283,12 @@ function scanText(text, file) {
     for (const t of hide(line, here).match(/\b[A-Za-z0-9+\/=_\-]{28,}\b/g) || []) {
       if ([...all, ...here].some(f => t.includes(f.raw) || f.raw.includes(t)) || /^[0-9]+$/.test(t) || /^[a-f0-9\-]{36}$/i.test(t)) continue;
       const e = entropy(t);
-      if (e > 4.2) here.push({ rule: { id: 'entropy', name: 'Random looking string', sev: 'MEDIUM', fix: 'It carries ' + e.toFixed(2) + ' bits for each character, as a key or a token does. Find out what it is, and replace it if it opens anything.' }, raw: t, line: i + 1, file });
+      if (e > 4.2) here.push({ rule: { id: 'entropy', name: 'Random-looking string', sev: 'MEDIUM', fix: 'It carries ' + e.toFixed(2) + ' bits for each character, as a key or a token does. Find out what it is, and replace it if it opens anything.' }, raw: t, line: i + 1, file });
     }
     const clean = hide(line, here);
-    for (const f of here) { const k = f.rule.id + '|' + f.raw; if (seen.has(k)) continue; seen.add(k); f.ctx = clean.trim().slice(0, 300); all.push(f); }
+    // a key with a name of its own is not also called a secret in plain text, though all of it stays masked
+    const twice = f => f.rule.id === 'generic-secret' && here.some(o => o !== f && ORDER.indexOf(o.rule.sev) < ORDER.indexOf('MEDIUM') && (o.raw.includes(f.raw) || f.raw.includes(o.raw)));
+    for (const f of here) { if (twice(f)) continue; const k = f.rule.id + '|' + f.raw; if (seen.has(k)) continue; seen.add(k); f.ctx = clean.trim().slice(0, 300); all.push(f); }
   });
   return all.sort((a, b) => ORDER.indexOf(a.rule.sev) - ORDER.indexOf(b.rule.sev) || a.line - b.line);
 }
@@ -296,7 +310,7 @@ function scan() {
 function render(lines) {
   const n = RESULTS.length;
   $('found').textContent = n ? n + (n === 1 ? ' thing to look at' : ' things to look at') : 'Nothing found';
-  $('summary').replaceChildren(...ORDER.map(s => { const k = RESULTS.filter(f => f.rule.sev === s).length; return make('div', {}, make('dt', { textContent: s === 'INFO' ? 'Information' : SAY[s] }), make('dd', { textContent: k, className: k ? s : '' })); }), make('div', {}, make('dt', { textContent: 'Lines read' }), make('dd', { textContent: lines.toLocaleString('en') })));
+  $('summary').replaceChildren(...ORDER.map(s => { const k = RESULTS.filter(f => f.rule.sev === s).length; return make('div', {}, make('dt', { textContent: SAY[s] }), make('dd', { textContent: k, className: k ? s : '' })); }), make('div', {}, make('dt', { textContent: 'Lines read' }), make('dd', { textContent: lines.toLocaleString('en') })));
   $('isSample').hidden = !SAMPLE; $('askAll').hidden = $('mdBtn').hidden = $('jsonBtn').hidden = !n;
   $('findings').replaceChildren(...(n ? RESULTS.map(show) : [make('p', { className: 'nothing', textContent: 'No pattern matched. That is a good sign and not proof: a password in plain words has no shape to recognize.' })]));
   $('results').hidden = false;
@@ -306,7 +320,7 @@ function show(f) {
   if (at < 0) line.textContent = f.ctx; else line.append(f.ctx.slice(0, at), make('mark', { textContent: masked }), f.ctx.slice(at + masked.length));
   const said = make('div', { className: 'said', hidden: true }); said.setAttribute('role', 'status'); f.said = said;
   return make('article', { className: 'finding' },
-    make('div', {}, make('div', { className: 'sev ' + f.rule.sev, textContent: f.rule.sev === 'INFO' ? 'Information' : SAY[f.rule.sev] }), make('div', { className: 'where', textContent: 'Line ' + f.line }), make('div', { className: 'where', textContent: f.file })),
+    make('div', {}, make('div', { className: 'sev ' + f.rule.sev, textContent: SAY[f.rule.sev] }), make('div', { className: 'where', textContent: 'Line ' + f.line }), make('div', { className: 'where', textContent: f.file })),
     make('div', {}, make('h3', { textContent: f.rule.name }), line, make('p', { textContent: f.rule.fix }),
       make('div', { className: 'acts' },
         make('button', { type: 'button', textContent: 'Ask a model about it', onclick: () => askAbout(f) }),
@@ -329,7 +343,7 @@ async function load(list) {
 }
 
 /* a sample to try. Its keys are put together here, so that no scanner takes this file for a leak */
-const DEMO = () => ['# deploy.sh', 'export AWS_ACCESS_KEY_ID=' + 'AKIA' + 'IOSFODNN7EXAMPLE', 'export AWS_SECRET_ACCESS_KEY="wJalrXUtnFEMI/K7MDENG/' + 'bPxRfiCYEXAMPLEKEY"', 'DATABASE_URL=postgres://admin:' + 'Sup3rS3cret!@db.internal.example:5432/prod', '', '# settings of the pipeline', 'github_token: ' + 'ghp' + '_' + 'A'.repeat(36), 'slack_webhook: https://hooks.slack.com/' + 'services/T00000000/B00000000/' + 'X'.repeat(24), 'api_key = "' + 'AIza' + 'SyA-EXAMPLE-EXAMPLE-EXAMPLE-EXAMPL"', '', '# a customer record that should not be here', 'contact: fahad@example.com', 'card_on_file: ' + '4111' + '111111111111', 'server: 192.168.10.44', 'jwt=' + ['eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9', 'eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4ifQ', 'SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c'].join('.')].join('\n');
+const DEMO = () => ['# deploy.sh', 'export AWS_ACCESS_KEY_ID=' + 'AKIA' + 'IOSFODNN7EXAMPLE', 'export AWS_SECRET_ACCESS_KEY="wJalrXUtnFEMI/K7MDENG/' + 'bPxRfiCYEXAMPLEKEY"', 'DATABASE_URL=postgres://admin:' + 'Sup3rS3cret!@db.internal.example:5432/prod', '', '# settings of the pipeline', 'github_token: ' + 'ghp' + '_' + 'A'.repeat(36), 'slack_webhook: https://hooks.slack.com/' + 'services/T00000000/B00000000/' + 'X'.repeat(24), 'smtp_password: Winter-Rain-42', '', '# a customer record that should not be here', 'contact: fahad@example.com', 'card_on_file: ' + '4111' + '111111111111', 'server: 192.168.10.44', 'jwt=' + ['eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9', 'eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4ifQ', 'SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c'].join('.')].join('\n');
 const sample = () => { $('src').value = DEMO(); FILES = []; $('files').hidden = true; SAMPLE = true; scan(); };
 $('demoBtn').onclick = () => { sample(); $('results').scrollIntoView({ block: 'start' }); };
 // the tour points at findings, so it brings some first
@@ -375,14 +389,14 @@ $('askAll').onclick = async () => {
 
 /* the list of what it knows, from the rules themselves */
 $('count').textContent = RULES.length;
-$('rules').append(...ORDER.map(s => make('div', {}, make('dt', { className: 'sev ' + s, textContent: s === 'INFO' ? 'Information' : SAY[s] }), make('dd', { textContent: RULES.filter(r => r.sev === s).map(r => r.name).join(', ') }))));
+$('rules').append(...ORDER.map(s => make('div', {}, make('dt', { className: 'sev ' + s, textContent: SAY[s] }), make('dd', { textContent: RULES.filter(r => r.sev === s).map(r => r.name).join(', ') }))));
 </script>
 <!-- guide -->
 <dialog class="sq sq-notice" id="sq-notice" aria-labelledby="sq-nh" aria-describedby="sq-np">
   <div class="sq-in">
     <img src="about/mark.svg" width="52" height="52" alt="">
     <h2 id="sq-nh"><span data-l="ar" lang="ar" dir="rtl">تنويه</span><span data-l="en" lang="en" dir="ltr">Disclaimer</span></h2>
-    <p id="sq-np"><span data-l="ar" lang="ar" dir="rtl">كاشف عمل مستقل لعلي العنزي، وهو يفحص داخل متصفحك ولا يرسل شيئا إلا إذا سألت نموذجا لغويا تكتب عنوانه بنفسك، وعندها تخفى الأسرار قبل الإرسال، وعدم العثور على شيء لا يعني خلو الملف، فلا تفحص به إلا ملفات لك أو معك إذن بقراءتها.</span><span data-l="en" lang="en" dir="ltr">Kashif is independent work by Ali AlEnezi. It scans inside your browser and sends nothing, unless you ask a language model whose address you type yourself, and then every secret it found is masked first. Finding nothing is not proof that nothing is there. Scan only files that are yours or that you have permission to read.</span></p>
+    <p id="sq-np"><span data-l="ar" lang="ar" dir="rtl">كاشف عمل مستقل لعلي العنزي، وهو يفحص داخل متصفحك ولا يرسل شيئا إلا إذا سألت نموذجا لغويا تحدد عنوانه، وعندها تخفى الأسرار قبل الإرسال، وعدم العثور على شيء لا يعني خلو الملف من الأسرار، ولا تفحص به إلا ملفات لك أو معك إذن بقراءتها.</span><span data-l="en" lang="en" dir="ltr">Kashif is independent work by Ali AlEnezi. It scans inside your browser and sends nothing, unless you ask a language model whose address you type yourself, and then every secret it found is masked first. Finding nothing is not proof that nothing is there. Scan only files that are yours or that you have permission to read.</span></p>
     <div class="sq-go">
       <button type="button" class="sq-btn" data-enter autofocus><span data-l="ar" lang="ar" dir="rtl">ابدأ الاستخدام</span><span data-l="en" lang="en" dir="ltr">Continue</span></button>
       <button type="button" class="sq-text" data-tour><span data-l="ar" lang="ar" dir="rtl">جولة في الأداة</span><span data-l="en" lang="en" dir="ltr">Take the tour</span></button>
@@ -395,11 +409,11 @@ $('rules').append(...ORDER.map(s => make('div', {}, make('dt', { className: 'sev
   <div class="sq-card">
     <p class="sq-n"></p>
     <div aria-live="polite">
-      <div class="sq-step" data-at="#src" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ما تريد إرساله</span><span data-l="en" lang="en" dir="ltr">What you are about to send</span></h2><p><span data-l="ar" lang="ar" dir="rtl">ألصق النص هنا، وما تراه الآن عينة بمفاتيح مختلقة.</span><span data-l="en" lang="en" dir="ltr">Paste the text here. What you see now is a sample with made up keys.</span></p></div>
+      <div class="sq-step" data-at="#src" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ما تريد إرساله</span><span data-l="en" lang="en" dir="ltr">What you are about to send</span></h2><p><span data-l="ar" lang="ar" dir="rtl">ألصق النص هنا، وما تراه الآن عينة بمفاتيح مختلقة.</span><span data-l="en" lang="en" dir="ltr">Paste the text here. What you see now is a sample with made-up keys.</span></p></div>
       <div class="sq-step" data-at="#drop" hidden><h2><span data-l="ar" lang="ar" dir="rtl">أو الملفات</span><span data-l="en" lang="en" dir="ltr">Or the files</span></h2><p><span data-l="ar" lang="ar" dir="rtl">اسحب عدة ملفات معا إن شئت، وحد كل ملف 5 ميغابايت.</span><span data-l="en" lang="en" dir="ltr">Drop several at once if you like, up to 5 MB each.</span></p></div>
       <div class="sq-step" data-at="#summary" hidden><h2><span data-l="ar" lang="ar" dir="rtl">كم وجد</span><span data-l="en" lang="en" dir="ltr">How much it found</span></h2><p><span data-l="ar" lang="ar" dir="rtl">عدد ما وجد في كل درجة من درجات الخطورة وعدد الأسطر المقروءة.</span><span data-l="en" lang="en" dir="ltr">How many findings there are of each kind, from critical to information, and how many lines were read.</span></p></div>
       <div class="sq-step" data-at="#findings .finding" hidden><h2><span data-l="ar" lang="ar" dir="rtl">السر في موضعه</span><span data-l="en" lang="en" dir="ltr">The secret in its place</span></h2><p><span data-l="ar" lang="ar" dir="rtl">السطر الذي ورد فيه وقد أخفي أكثره، وتحته ما تفعله.</span><span data-l="en" lang="en" dir="ltr">The line it stands in, with most of it hidden, and under it what to do.</span></p></div>
-      <div class="sq-step" data-at="#rules" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ما يعرفه كاشف</span><span data-l="en" lang="en" dir="ltr">What Kashif knows</span></h2><p><span data-l="ar" lang="ar" dir="rtl">قائمة الأنواع التي يتعرف عليها مرتبة على خطورتها.</span><span data-l="en" lang="en" dir="ltr">The kinds of secrets it recognizes, the most serious first.</span></p></div>
+      <div class="sq-step" data-at="#rules" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ما يعرفه كاشف</span><span data-l="en" lang="en" dir="ltr">What Kashif knows</span></h2><p><span data-l="ar" lang="ar" dir="rtl">قائمة الأنواع التي يتعرف عليها مرتبة بحسب خطورتها.</span><span data-l="en" lang="en" dir="ltr">The kinds of secrets it recognizes, the most serious first.</span></p></div>
     </div>
     <div class="sq-go">
       <button type="button" class="sq-btn" data-next><span class="more"><span data-l="ar" lang="ar" dir="rtl">التالي</span><span data-l="en" lang="en" dir="ltr">Next</span></span><span class="last"><span data-l="ar" lang="ar" dir="rtl">إنهاء</span><span data-l="en" lang="en" dir="ltr">Done</span></span></button>

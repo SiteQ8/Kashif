@@ -34,11 +34,11 @@ There are 35 patterns:
 |---|---|
 | Critical | Keys of AWS, GitHub, GitLab, Stripe, Google Cloud, Azure storage, DigitalOcean and language model services, private keys, database addresses with a password in them, passwords inside web addresses, payment card numbers |
 | High | Slack, Google, Twilio, SendGrid, npm, PyPI, Hugging Face, Telegram, Shopify and Heroku keys, JSON web tokens, Kuwaiti IBANs |
-| Medium | Passwords and secrets written in the code, authorization headers, Stripe test keys, IBANs of nine other countries |
+| Medium | Passwords and secrets in plain text, in code and in settings files, authorization headers, Stripe test keys, IBANs of nine other countries |
 | Low | Internal addresses |
 | Information | Email addresses |
 
-A card number counts only when its check digit is right. Beyond the patterns, a string of 28 characters or more that looks too random to be a word is reported too, with its entropy.
+A card number counts only when its check digit is right, with spaces between its groups or without. Beyond the patterns, a string of 28 characters or more that looks too random to be a word is reported too, with its entropy.
 
 ## What you get
 
@@ -76,10 +76,10 @@ Each pattern is one entry of `RULES` in `index.html`: a name, how bad it is, the
 
 Kashif is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When a new kind of key begins to show up in leaked files, its shape and the way to revoke it are added to Kashif, and the pages on data loss are reviewed against it. It adds:
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). Kashif knows each kind of key by its shape and by the steps that revoke it. A new kind that shows up in leaked files is added here and to the pages of the book on data loss prevention. It adds:
 
 - What a developer does when a key leaks: revoke it before investigating, read the log of its use, then clean the history of the repository (chapter 9, Application Security and Open Banking)
-- Checking a file or a message before it is shared, with the account numbers, cards and addresses that the data chapter protects (chapter 10, Data Protection and Privacy Engineering)
+- Checking a file or a message before it is shared, for the account numbers, cards and addresses that the data chapter is about (chapter 10, Data Protection and Privacy Engineering)
 - A practical lesson for awareness sessions that anyone can try, on a sample with several secrets in it (chapter 21, People, Culture and Workforce)
 
 The [About page](https://siteq8.github.io/Kashif/about/) shows where each of these lands in the book.
@@ -92,16 +92,16 @@ The [About page](https://siteq8.github.io/Kashif/about/) shows where each of the
 
 <a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-كاشف صفحة تلصق فيها شيفرة أو سجلا أو محادثة قبل أن ترسلها، فتدلك على كل مفتاح أو كلمة مرور أو رقم بطاقة تعرفه، وتقول ما الذي تفعله بكل منها، والفحص كله داخل متصفحك.
+كاشف صفحة تلصق فيها شيفرة أو سجلا أو محادثة قبل أن ترسلها، فتدلك على ما تتعرف عليه من مفاتيح وكلمات مرور وأرقام بطاقات وتبين ما تفعله بكل منها، والفحص كله داخل متصفحك.
 
 أعدها [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
 
 تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
 
-حين يظهر نوع جديد من المفاتيح في الملفات المسربة يضاف شكله وخطوات إلغائه إلى كاشف، ثم يراجع عليه ما كتب في فصل البيانات عن منع التسرب.
+يعرف كاشف كل نوع من المفاتيح بشكله وخطوات إلغائه، والنوع الجديد الذي يظهر في الملفات المسربة يضاف إليه وإلى شرح منع تسريب البيانات في الكتاب.
 
 - ما يفعله المطور حين يتسرب مفتاحه: يلغيه قبل أن يحقق، ثم يقرأ سجل استخدامه، ثم ينظف تاريخ المستودع (الفصل 9، أمن التطبيقات والتطوير الآمن)
-- فحص الملف أو الرسالة قبل المشاركة، ومعه أرقام الآيبان والبطاقات والبريد التي يحميها فصل البيانات (الفصل 11، أمن البيانات والخصوصية)
+- فحص الملف أو الرسالة قبل المشاركة، بحثا عن أرقام الآيبان والبطاقات وعناوين البريد التي يتكلم عنها فصل البيانات (الفصل 11، أمن البيانات والخصوصية)
 - درس عملي في التوعية يجربه غير المختص، بعينة فيها أكثر من سر واحد (الفصل 17، العنصر البشري والتوعية الأمنية)
 
 في [صفحة عن الأداة](https://siteq8.github.io/Kashif/about/ar/) موضع كل إضافة من فصول الكتاب.
