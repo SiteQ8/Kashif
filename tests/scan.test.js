@@ -28,6 +28,18 @@ test('account numbers, in one piece and in groups of four', () => {
   for (const n of ['KW66DEMO0000000000001234567801', 'KW66 DEMO 0000 0000 0000 1234 5678 01']) assert.deepStrictEqual(found('to ' + n), ['Kuwaiti IBAN'], n);
 });
 
+test('a password after its name in Arabic', () => {
+  const name = ['Password after its name in Arabic'];
+  for (const text of ['كلمة المرور: Blue-Falcon-77', 'كلمة السر هي Falcon77', 'وكلمة مرور قاعدة البيانات: Falcon@77!', 'الرقم السري: 4821', 'الرقم السري : ٤٨٢١', 'الباسورد: falcon77', 'رمز الدخول = "falcon"', 'كلمه المرور: «صقر-أزرق»']) {
+    assert.deepStrictEqual(found(text), name, text);
+    for (const line of lines(text)) assert.doesNotMatch(line, /Falcon|falcon|77|4821|٤٨٢١|أزرق/, text);
+  }
+});
+
+test('a sentence about a password is left alone', () => {
+  for (const text of ['كلمة المرور هي اسم ابنتي', 'كلمة المرور: 8 أحرف على الأقل', 'لا ترسل كلمة المرور لأحد', 'كلمة السر: غيرها كل سنة', 'كيف أستعيد كلمة المرور؟']) assert.deepStrictEqual(found(text), [], text);
+});
+
 test('a card number counts when its check digit is right', () => {
   for (const n of ['4111111111111111', '4111 1111 1111 1111', '5555-5555-5555-4444']) assert.deepStrictEqual(found('card ' + n), ['Payment card number'], n);
   assert.deepStrictEqual(found('order 4111111111111112'), []);

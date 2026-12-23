@@ -3,143 +3,141 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kashif: find the secret before someone else does</title>
+<title>Kashif: check a text before you send it</title>
 <meta name="description" content="Paste code, a settings file, a log or a chat before you share it. Kashif points to the keys, passwords and card numbers in it and says what to do about each. The scan stays in your browser.">
 <link rel="icon" type="image/svg+xml" href="about/mark.svg">
 <style>
-/* Kashif: the petrol and yellow of its mark, and findings on paper under a highlighter */
-@font-face { font-family: 'Alexandria'; font-weight: 400; font-display: swap; src: url('about/fonts/alexandria-latin-400.woff2') format('woff2'); }
-@font-face { font-family: 'Alexandria'; font-weight: 600; font-display: swap; src: url('about/fonts/alexandria-latin-600.woff2') format('woff2'); }
-@font-face { font-family: 'Alexandria'; font-weight: 600; font-display: swap; src: url('about/fonts/alexandria-arabic-600.woff2') format('woff2'); unicode-range: U+0600-06FF; }
+@font-face{font-family:"Cairo";font-style:normal;font-weight:400;font-display:swap;src:url("about/fonts/cairo-arabic-400-normal.woff2") format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:"Cairo";font-style:normal;font-weight:700;font-display:swap;src:url("about/fonts/cairo-arabic-700-normal.woff2") format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:"Overpass";font-style:normal;font-weight:400;font-display:swap;src:url("about/fonts/overpass-latin-400-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Overpass";font-style:normal;font-weight:600;font-display:swap;src:url("about/fonts/overpass-latin-600-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Overpass";font-style:normal;font-weight:700;font-display:swap;src:url("about/fonts/overpass-latin-700-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Overpass Mono";font-style:normal;font-weight:400;font-display:swap;src:url("about/fonts/overpass-mono-latin-400-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Overpass Mono";font-style:normal;font-weight:600;font-display:swap;src:url("about/fonts/overpass-mono-latin-600-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* Kashif: a white desk, navy for what can be pressed and for what is masked. Red says critical and nothing else. */
 :root {
   color-scheme: light;
-  --bg: #1f4e5f; --well: #163a48; --line: #40748a; --edge: #9cc0cd; --text: #f7fbfc; --dim: #d2e4ea;
-  --accent: #ffd56b; --on-accent: #12303b;
-  --paper: #f7fafa; --ink: #12303b; --soft: #48636f; --rule: #cfdde2; --rim: #6b8894;
-  --critical: #a61b1b; --high: #8f4300; --medium: #6b5500; --low: #1c5a9c;
-  --face: 'Alexandria', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ground: #ffffff; --fill: #f2f5f7; --ink: #10161c; --soft: #47535f; --rule: #d7dde3; --rim: #7d8a96; --navy: #0d2038; --blue: #1d5aa0;
+  --critical: #a8241b; --high: #80580d; --medium: #10161c; --low: #47535f; --info: #47535f;
+  --face: 'Overpass', 'Cairo', system-ui, sans-serif; --mono: 'Overpass Mono', 'Cairo', ui-monospace, Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; overflow-x: clip; }
-body { display: flex; flex-direction: column; min-height: 100vh; background: var(--bg); color: var(--text); font: 400 1rem/1.6 var(--face); -webkit-text-size-adjust: 100%; }
-main { flex: 1; }
+body { display: flex; flex-direction: column; min-height: 100vh; background: var(--ground); color: var(--ink); font: 400 1.0625rem/1.6 var(--face); -webkit-text-size-adjust: 100%; }
 h1, h2, h3, p, dl, dd, ul, ol { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
-h1, h2, h3 { font-weight: 600; line-height: 1.3; }
-h1 { font-size: clamp(2rem, 1.3rem + 2.2vw, 3rem); letter-spacing: -.02em; line-height: 1.18; text-wrap: balance; }
-h2 { font-size: 1.5rem; }
-h3 { font-size: 1.0625rem; }
+h1, h2, h3 { font-weight: 700; line-height: 1.3; text-wrap: balance; }
+h1 { font-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.25rem); letter-spacing: -.015em; }
+h2 { font-size: 1.625rem; letter-spacing: -.01em; }
+h3 { font-size: 1.125rem; }
 p, dd, li { text-wrap: pretty; }
-img { display: block; }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 .wrap { width: min(1240px, 100% - 48px); margin-inline: auto; }
-.skip { position: absolute; left: 12px; top: -80px; z-index: 5; padding: 12px 16px; background: var(--accent); color: var(--on-accent); }
+.skip { position: absolute; left: 12px; top: -80px; z-index: 5; padding: 12px 16px; background: var(--navy); color: #fff; }
 .skip:focus { top: 12px; }
 
-.top { background: var(--well); }
-.top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px; min-height: 72px; padding-block: 8px; }
-.brand { display: inline-flex; align-items: center; gap: 12px; color: var(--text); font-weight: 600; font-size: 1.125rem; text-decoration: none; }
-.brand span { color: var(--dim); }
+.bag { flex: 1; }
+.top { border-bottom: 1px solid var(--rule); }
+.top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 32px; min-height: 68px; }
+.brand { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); font-weight: 700; font-size: 1.375rem; line-height: 1; text-decoration: none; }
+.brand img { width: 34px; height: 34px; }
+.brand span { padding-top: .12em; }
+.brand span[lang] { color: var(--soft); font-weight: 400; }
 .links { display: flex; flex-wrap: wrap; gap: 0 24px; }
-.link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--dim); font-size: .9375rem; text-decoration: none; }
-.link:hover { color: var(--text); text-decoration: underline; text-underline-offset: .28em; }
+.link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); text-decoration: none; }
+.link:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .28em; }
 
-.scan { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 40px 80px; padding-block: 56px 64px; }
-.scan .lead { margin-top: 20px; color: var(--dim); font-size: 1.125rem; }
-label { display: block; margin-bottom: 8px; color: var(--dim); }
-.box { width: 100%; min-height: 48px; padding: 8px 14px; border: 1px solid var(--edge); border-radius: 4px; background: var(--well); color: var(--text); }
-textarea.box { min-height: 260px; padding-block: 12px; font: .875rem/1.65 var(--mono); resize: vertical; }
-::placeholder { color: var(--dim); opacity: 1; }
-.drop { width: 100%; min-height: 56px; margin-top: 12px; padding: 12px 16px; border: 1px dashed var(--edge); border-radius: 4px; background: none; color: var(--dim); }
-.drop:hover, .drop.over { border-color: var(--accent); color: var(--text); }
-.files { margin-top: 12px; color: var(--dim); overflow-wrap: anywhere; }
+.scan { padding-block: 32px 40px; }
+label { display: block; margin-block: 6px 14px; color: var(--soft); }
+.box { width: 100%; min-height: 48px; padding: 8px 14px; border: 1px solid var(--rim); border-radius: 0; background: var(--ground); color: var(--ink); }
+.box:focus { border-color: var(--navy); }
+textarea.box { display: block; min-height: 292px; padding: 16px 18px; background: var(--fill); font: .9375rem/1.7 var(--mono); resize: vertical; }
+::placeholder { color: var(--soft); opacity: 1; }
 .acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 20px; border: 1px solid var(--edge); border-radius: 4px; background: none; line-height: 1.3; }
-.btn:hover { border-color: var(--accent); }
-.btn.first { min-width: 8rem; border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
-.btn:active { transform: translateY(1px); }
-.btn.small { min-height: 44px; padding: 4px 16px; font-size: .9375rem; }
-.model { margin-top: 32px; border-block: 1px solid var(--line); }
-.model summary { display: flex; align-items: center; min-height: 52px; cursor: pointer; font-weight: 600; }
+.btn, .drop { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 8px 20px; border: 1px solid var(--rim); border-radius: 0; background: none; line-height: 1.3; }
+.btn:hover, .drop:hover { border-color: var(--navy); background: var(--fill); }
+.drop { flex: 1 1 16rem; border-style: dashed; }
+.drop.over { background: var(--fill); border-color: var(--navy); }
+.files { margin-top: 12px; overflow-wrap: anywhere; }
+.btn.first { min-width: 9rem; border-color: var(--navy); background: var(--navy); color: #fff; font-weight: 700; }
+.btn.first:hover { border-color: var(--blue); background: var(--blue); }
+.btn.small { min-height: 44px; padding: 4px 16px; font-size: 1rem; }
+.model { margin-top: 22px; }
+.model summary { display: flex; align-items: center; min-height: 44px; width: fit-content; cursor: pointer; }
 .model summary::marker, .model summary::-webkit-details-marker { display: none; content: ''; }
-.model summary::before { content: ''; width: 8px; height: 8px; margin: 0 14px 0 4px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.model summary::before { content: ''; width: 8px; height: 8px; margin: 0 14px 0 4px; border: solid var(--ink); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
 .model[open] summary::before { transform: rotate(45deg); }
-.model p { margin-bottom: 16px; color: var(--dim); }
-.model label { margin-top: 12px; }
-.model .box { margin-bottom: 4px; }
-.model .last { margin: 16px 0 24px; }
+.model p { max-width: 62em; margin-bottom: 8px; color: var(--soft); }
+.model .ask { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; }
+.model label { margin-block: 12px 6px; }
+.model .last { margin: 14px 0 0; }
 
-/* what is found is read on paper, under a highlighter */
-.paper { background: var(--paper); color: var(--ink); }
-.paper .wrap { padding-block: 56px 72px; }
+/* what is found: the line it stands in, with the value masked on a navy bar */
+.paper { border-top: 1px solid var(--rule); }
+.paper .wrap { padding-block: 52px 64px; }
 .paper .wrap:not([hidden]) ~ .wrap { padding-top: 0; }
-.paper :focus-visible { outline-color: var(--bg); }
-.paper .btn { border-color: var(--rim); }
-.paper .btn:hover { border-color: var(--ink); background: var(--rule); }
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
 .head .acts { margin: 0; }
-.figures { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 24px; border-block: 1px solid var(--rule); }
-.figures > div { padding: 12px 12px 16px 0; }
-.figures dt { color: var(--soft); font-size: .9375rem; }
-.figures dd { font-weight: 600; font-size: 1.75rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
-.finding { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 4px 32px; padding-block: 24px; border-bottom: 1px solid var(--rule); }
-.finding .where { display: block; color: var(--soft); font-size: .9375rem; overflow-wrap: anywhere; }
-.finding pre { margin: 12px 0 0; overflow-x: auto; font: .9375rem/1.9 var(--mono); }
-.finding mark { box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 3px 4px; background: var(--accent); color: var(--ink); }
+.figures { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-top: 18px; padding-bottom: 22px; }
+.figures > div { display: flex; flex-direction: row-reverse; align-items: baseline; gap: 8px; }
+.figures dt { color: var(--soft); }
+.figures dd { font-weight: 700; font-size: 1.25rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.finding { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 4px 32px; padding-block: 22px 14px; border-top: 1px solid var(--rule); }
+.finding .where { display: block; color: var(--soft); font-size: 1rem; overflow-wrap: anywhere; }
+.finding pre { margin: 10px 0 0; overflow-x: auto; font: .9375rem/2 var(--mono); }
+.finding mark { display: inline-block; max-width: 100%; padding: 1px 8px 0; background: var(--navy); color: #fff; line-height: 1.6; }
 .finding p { max-width: 52em; margin-top: 8px; color: var(--soft); }
-.finding .acts { gap: 0 24px; margin-top: 4px; }
-.finding .acts button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font-size: .9375rem; text-decoration: underline; text-decoration-color: var(--rim); text-underline-offset: .28em; }
-.finding .acts button:hover { text-decoration-color: var(--ink); text-decoration-thickness: 2px; }
-.finding .said { margin-top: 16px; padding: 16px 20px; background: var(--rule); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
-.CRITICAL { color: var(--critical); } .HIGH { color: var(--high); } .MEDIUM { color: var(--medium); } .LOW { color: var(--low); } .INFO { color: var(--soft); }
+.finding .acts { gap: 0 24px; margin-top: 2px; }
+.finding .acts button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font-size: 1rem; text-decoration: underline; text-decoration-color: var(--rim); text-decoration-thickness: 1px; text-underline-offset: .28em; }
+.finding .acts button:hover { text-decoration-color: var(--ink); }
+.finding .said { margin-top: 16px; padding: 16px 20px; background: var(--fill); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.CRITICAL { color: var(--critical); } .HIGH { color: var(--high); } .MEDIUM { color: var(--medium); } .LOW { color: var(--low); } .INFO { color: var(--info); }
 .sev { font-weight: 600; }
-.nothing { padding-block: 28px; border-bottom: 1px solid var(--rule); color: var(--soft); }
-.under { max-width: 46em; margin-top: 12px; color: var(--soft); }
-.rules { margin-top: 24px; border-top: 1px solid var(--rule); }
-.rules > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 4px 32px; padding-block: 16px; border-bottom: 1px solid var(--rule); }
-.steps { counter-reset: step; margin-top: 24px; border-top: 1px solid var(--rule); }
-.steps li { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 4px 32px; padding-block: 16px; border-bottom: 1px solid var(--rule); }
+.nothing { padding-block: 28px; border-top: 1px solid var(--rule); color: var(--soft); }
+.under { max-width: 46em; margin-top: 10px; color: var(--soft); }
+.rules, .steps { margin-top: 20px; }
+.rules > div, .steps li { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 4px 32px; padding-block: 14px; border-top: 1px solid var(--rule); }
 .steps b { font-weight: 600; }
+code { font-family: var(--mono); font-size: .94em; }
+textarea.box, .finding pre, .finding .said, code { font-variant-ligatures: none; }
 
-.toast { position: fixed; right: 24px; bottom: 24px; z-index: 4; max-width: min(420px, 100% - 48px); padding: 12px 20px; background: var(--ink); color: var(--text); border-radius: 4px; visibility: hidden; }
+.toast { position: fixed; right: 24px; bottom: 24px; z-index: 4; max-width: min(420px, 100% - 48px); padding: 12px 20px; background: var(--navy); color: #fff; visibility: hidden; }
 .toast.show { visibility: visible; }
-.foot { background: var(--well); color: var(--dim); font-size: .9375rem; }
+.foot { border-top: 1px solid var(--rule); color: var(--soft); font-size: 1rem; }
 .foot p { max-width: 62em; padding-block: 24px 32px; }
 
 @media (max-width: 960px) {
-  .scan { display: flex; flex-direction: column; gap: 0; padding-block: 40px 48px; }
-  .scan > div:first-child { display: contents; }
-  .scan > div:last-child { order: 1; margin-top: 32px; }
-  .model { order: 2; }
-  .figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .figures > div:nth-child(n+4) { border-top: 1px solid var(--rule); }
+  .model .ask { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   .wrap { width: calc(100% - 32px); }
-  textarea.box { min-height: 200px; }
+  .top .wrap { padding-block: 10px 4px; }
+  .links { width: 100%; gap: 0 20px; }
+  .scan { padding-top: 22px; }
+  textarea.box { min-height: 210px; font-size: .875rem; }
   .acts .btn { flex: 1 1 auto; padding-inline: 14px; }
   .btn.first { min-width: 6rem; }
   .finding, .rules > div, .steps li { grid-template-columns: minmax(0, 1fr); }
   .finding > div:first-child { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: baseline; }
   .finding pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 }
-@media (prefers-reduced-motion: no-preference) { .btn, .link, .drop { transition: background-color .15s, border-color .15s, color .15s; } }
 </style>
-<meta property="og:image" content="https://siteq8.github.io/Kashif/about/share.jpg">
+<meta property="og:image" content="https://siteq8.github.io/Kashif/about/share-en.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="about/guide.css">
 </head>
 <body>
 <a class="skip" href="#src">Skip to the content</a>
 
+<div class="bag">
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./"><img src="about/mark.svg" width="40" height="40" alt="">Kashif <span lang="ar">كاشف</span></a>
+    <a class="brand" href="./"><img src="about/mark.svg" width="34" height="34" alt=""><span>Kashif</span><span lang="ar">كاشف</span></a>
     <nav class="links" aria-label="Site">
-      <a class="link sq-l" href="about/"><span data-l="ar" lang="ar">عن الأداة</span><span data-l="en" lang="en">About</span></a>
+      <a class="link sq-l" href="about/"><span data-l="ar" lang="ar">كيف يعمل</span><span data-l="en" lang="en">How it works</span></a>
       <button type="button" class="link sq-l" data-tour><span data-l="ar" lang="ar">جولة</span><span data-l="en" lang="en">Tour</span></button>
       <a class="link" href="https://github.com/SiteQ8/Kashif">Code on GitHub</a>
     </nav>
@@ -149,30 +147,27 @@ textarea.box { min-height: 260px; padding-block: 12px; font: .875rem/1.65 var(--
 <main>
 
 <div class="scan wrap">
-  <div>
-    <h1>Find the secret before someone else does</h1>
-    <p class="lead">Kashif reads what you are about to share, points to every key, password and card number it recognizes, and says what to do about each. The scan stays in your browser and sends nothing.</p>
-    <details class="model" id="service">
-      <summary>Ask a model about a finding</summary>
-      <p>Optional. Kashif can send one finding to a language model of your choice and ask how bad the leak would be and what to do first. It sends the kind of secret, where it is and the line with every secret in it masked, to the address you type here and nowhere else.</p>
-      <label for="where">Address of the service</label><input class="box" id="where" type="url" placeholder="http://localhost:11434/v1/chat/completions" spellcheck="false">
-      <label for="modelName">Name of the model</label><input class="box" id="modelName" spellcheck="false">
-      <label for="key">Key, if the service needs one</label><input class="box" type="password" id="key" autocomplete="off">
-      <p class="last">Any service that accepts the common chat completions request will do. The three fields are kept only until you close the page.</p>
-    </details>
-  </div>
-  <div>
-    <label for="src">Paste code, settings, a log or a chat</label>
-    <textarea class="box" id="src" spellcheck="false" placeholder="What you paste is read here, in your browser, and sent nowhere."></textarea>
+  <h1>Check a text before you send it</h1>
+  <label for="src">Paste code, settings, a log or a chat. It is read here, in your browser, and sent nowhere.</label>
+  <textarea class="box" id="src" spellcheck="false" placeholder="Paste here"></textarea>
+  <input type="file" id="fileInput" multiple hidden aria-label="Files to read">
+  <div class="acts" id="acts">
+    <button type="button" class="btn first" id="scanBtn">Scan</button>
+    <button type="button" class="btn" id="demoBtn">Try the sample</button>
+    <button type="button" class="btn" id="clearBtn">Clear</button>
     <button type="button" class="drop" id="drop">Drop files here, or choose them</button>
-    <input type="file" id="fileInput" multiple hidden aria-label="Files to read">
-    <p class="files" id="files" role="status" hidden></p>
-    <div class="acts" id="acts">
-      <button type="button" class="btn first" id="scanBtn">Scan</button>
-      <button type="button" class="btn" id="demoBtn">Try the sample</button>
-      <button type="button" class="btn" id="clearBtn">Clear</button>
-    </div>
   </div>
+  <p class="files" id="files" role="status" hidden></p>
+  <details class="model" id="service">
+    <summary>Ask a model about a finding</summary>
+    <p>Optional. Kashif can send one finding to a language model of your choice and ask how bad the leak would be and what to do first. It sends the kind of secret, where it is and the line with every secret in it masked, to the address you type here and nowhere else.</p>
+    <div class="ask">
+      <div><label for="where">Address of the service</label><input class="box" id="where" type="url" placeholder="http://localhost:11434/v1/chat/completions" spellcheck="false"></div>
+      <div><label for="modelName">Name of the model</label><input class="box" id="modelName" spellcheck="false"></div>
+      <div><label for="key">Key, if the service needs one</label><input class="box" type="password" id="key" autocomplete="off"></div>
+    </div>
+    <p class="last">Any service that accepts the common chat completions request will do. The three fields are kept only until you close the page.</p>
+  </details>
 </div>
 
 <div class="paper">
@@ -208,6 +203,7 @@ textarea.box { min-height: 260px; padding-block: 12px; font: .875rem/1.65 var(--
 </div>
 
 </main>
+</div>
 
 <footer class="foot"><div class="wrap"><p>Kashif is independent work by Ali AlEnezi, under the MIT license. Scan only files that are yours or that you have permission to read, and remember that finding nothing is not proof that nothing is there.</p></div></footer>
 <div class="toast" id="toast" role="status"></div>
@@ -215,6 +211,8 @@ textarea.box { min-height: 260px; padding-block: 12px; font: .875rem/1.65 var(--
 <script>
 /* a name such as DB_PASSWORD, smtp.password, clientSecret or "api_key", for the rule about secrets in plain text */
 const NAMED = '[\\w.-]{0,80}(?:password|passwd|pwd|secret[_-]?key|secret|api[_-]?key|(?:auth|access|bot|refresh)[_-]?token|(?:private|encryption|signing)[_-]?key)';
+/* the same in Arabic, كلمة المرور and its sisters, with room for a few words before the colon: كلمة مرور قاعدة البيانات: ... */
+const NAMED_AR = '(?:كلم[ةه]\\s+(?:ال)?(?:مرور|سر)|(?:الرقم|الرمز|المفتاح)\\s+السري|رمز\\s+(?:ال)?دخول|(?:ال)?باس\\s?ورد)(?:\\s+[\\u0621-\\u064A]+){0,5}\\s*(?:[:=]|\\sهي|\\sهو)\\s*';
 /* one rule for each kind of secret: what it is called, how bad it is, how it is recognized, and what to do */
 const RULES = [
   { id: 'aws-akid', name: 'AWS access key ID', sev: 'CRITICAL', re: /\b(A3T[A-Z0-9]|AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}\b/g, fix: 'Deactivate the key in IAM now and read CloudTrail for its use, then replace it. Use IAM roles or STS in place of a fixed key.' },
@@ -244,10 +242,14 @@ const RULES = [
   { id: 'stripe-test', name: 'Stripe test key', sev: 'MEDIUM', re: /\b(sk|rk)_test_[0-9a-zA-Z]{20,}\b/g, fix: 'It moves no money, but replace it anyway: it shows how your payments are built, and it does not belong in a commit.' },
   { id: 'jwt', name: 'JSON web token', sev: 'HIGH', re: /\beyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\b/g, fix: 'End the session on the server if you can, shorten the life of tokens, and never log them. Its first two parts can be read by anyone, so see what they say.' },
   { id: 'heroku', name: 'Heroku API key', sev: 'HIGH', re: /(?:heroku|HEROKU).{0,20}\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/g, fix: 'Regenerate it at dashboard.heroku.com/account.' },
-  { id: 'generic-secret', name: 'Password or secret in plain text', sev: 'MEDIUM', grp: 1,
+  { id: 'generic-secret', name: 'Password or secret in plain text', sev: 'MEDIUM', grp: 1, plain: true,
     // in quotes anywhere on the line, or without them when the line holds nothing else, as in .env, .properties and YAML files
     re: new RegExp(`\\b${NAMED}['"]?\\s*(?:=>|[:=])\\s*['"]([^'"\\s]{8,})['"]|^\\s*(?:export\\s+|-\\s+)?${NAMED}(?:=|:\\s+(?=\\S*\\d))([^\\s'"(){}<>$;,]{8,})\\s*$`, 'gi'),
     fix: 'Move it to an environment variable or a vault, add the file to .gitignore, and take it out of the git history with git filter-repo or BFG.' },
+  { id: 'arabic-secret', name: 'Password after its name in Arabic', sev: 'MEDIUM', grp: 1, plain: true,
+    // in quotes, or without them when it holds a digit, so that a sentence about a password is left alone
+    re: new RegExp(`${NAMED_AR}(?:["'«]([^"'»\\s]{4,64})["'»]|(?=\\S*[\\d٠-٩])([\\w٠-٩!#$%&*+./=?@^~:-]{3,63}[\\w٠-٩!#$%&*+=?@^~-]))`, 'g'),
+    fix: 'Take it out before you send the text. If it has gone already, change it, and share passwords through a vault from now on.' },
   { id: 'basic-auth', name: 'Basic authorization header', sev: 'MEDIUM', re: /\bAuthorization:\s*Basic\s+[A-Za-z0-9+\/=]{16,}\b/gi, fix: 'Base64 is not encryption and anyone can turn it back. Change the password and move to tokens over TLS.' },
   { id: 'bearer', name: 'Bearer token in a header', sev: 'MEDIUM', re: /\bAuthorization:\s*Bearer\s+[A-Za-z0-9\-_.=]{20,}\b/gi, fix: 'Replace the token and clean the logs and saved requests that hold it.' },
   { id: 'email', name: 'Email address', sev: 'INFO', re: /\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,}\b/g, fix: 'Usual for the owner of a file, and personal data in a log or a customer list, where privacy laws apply.' },
@@ -287,7 +289,7 @@ function scanText(text, file) {
     }
     const clean = hide(line, here);
     // a key with a name of its own is not also called a secret in plain text, though all of it stays masked
-    const twice = f => f.rule.id === 'generic-secret' && here.some(o => o !== f && ORDER.indexOf(o.rule.sev) < ORDER.indexOf('MEDIUM') && (o.raw.includes(f.raw) || f.raw.includes(o.raw)));
+    const twice = f => f.rule.plain && here.some(o => o !== f && ORDER.indexOf(o.rule.sev) < ORDER.indexOf('MEDIUM') && (o.raw.includes(f.raw) || f.raw.includes(o.raw)));
     // in user:password@host the end of the password and the host look like an email address, and naming them so would show how the password begins
     const inAddress = f => f.rule.id === 'email' && here.some(o => (o.rule.id === 'conn-str' || o.rule.id === 'url-creds') && o.raw.includes(f.raw));
     for (const f of here) { if (twice(f) || inAddress(f)) continue; const k = f.rule.id + '|' + f.raw; if (seen.has(k)) continue; seen.add(k); f.ctx = clean.trim().slice(0, 300); all.push(f); }

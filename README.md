@@ -1,40 +1,35 @@
-<!-- logo -->
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="about/logo-dark.svg">
-    <img src="about/logo.svg" height="84" alt="Kashif">
-  </picture>
-</p>
-<!-- /logo -->
+# <img src="about/mark.svg" width="36" height="36" alt="" align="center"> Kashif
 
-# Kashif
+<!-- film -->
+![Ten seconds of Kashif: a message to support is scanned before it is sent, and a card number and a password turn up](about/flow.gif)
 
-Kashif is a page where you paste code, a settings file, a log or a chat before you send it. It points to every key, password and card number it recognizes, says how bad each one is and what to do about it. The name is Arabic for one who reveals (كاشف).
+Check a text before you send it. There may be a key or a card number in it.
 
-The scan runs in the browser and sends nothing. There is no server behind the page, and it works with no internet.
+**[Open it](https://siteq8.github.io/Kashif/)** | [How it works](https://siteq8.github.io/Kashif/about/) | [بالعربية](#بالعربية)
+<!-- /film -->
 
-<a href="https://siteq8.github.io/Kashif/"><img src="about/shot-en.webp" width="820" alt="The page after scanning the sample: how many findings of each kind, and the first ones with most of the secret hidden under a yellow highlight"></a>
+It reads code, settings files, logs and chats. For every key, password and card number it recognizes, it shows the line with the secret masked, how bad it is and what to do about it. The scan runs in the browser and sends nothing: there is no server behind the page, and it works with no internet. Kashif (كاشف) is Arabic for one who reveals.
 
 ## Run it
 
-Open [siteq8.github.io/Kashif](https://siteq8.github.io/Kashif/), or take a copy and open the file:
+To keep a copy of your own, clone it and open the file:
 
 ```bash
 git clone https://github.com/SiteQ8/Kashif.git
 # then open Kashif/index.html in a browser, there is nothing to build
 ```
 
-Paste the text or drop files on the page, several at once if you like, up to 5 MB each, and press Scan. The sample on the page shows what a result looks like.
+Paste the text or drop files on the page, several at once if you like, up to 5 MB each, and press Scan.
 
 ## What it recognizes
 
-There are 35 patterns:
+It has a pattern for each of these:
 
 | How bad | What |
 |---|---|
 | Critical | Keys of AWS, GitHub, GitLab, Stripe, Google Cloud, Azure storage, DigitalOcean and language model services, private keys, database addresses with a password in them, passwords inside web addresses, payment card numbers |
 | High | Slack, Google, Twilio, SendGrid, npm, PyPI, Hugging Face, Telegram, Shopify and Heroku keys, JSON web tokens, Kuwaiti IBANs |
-| Medium | Passwords and secrets in plain text, in code and in settings files, authorization headers, Stripe test keys, IBANs of nine other countries |
+| Medium | Passwords and secrets in plain text, in code and in settings files, and after «كلمة المرور» in a chat, authorization headers, Stripe test keys, IBANs of nine other countries |
 | Low | Internal addresses |
 | Information | Email addresses |
 
@@ -53,6 +48,7 @@ This is optional and off until you fill it in. You type the address of a service
 ## Limits
 
 - It recognizes shapes. A password in plain words has none, so finding nothing is not proof that nothing is there.
+- It knows `password` and names like it in English, and «كلمة المرور», «الرقم السري» and a few more in Arabic. A secret under a name in another language is not found.
 - It does not check whether a key still works.
 - A secret that appears several times in a file is reported once, at its first line.
 - It reads text one line at a time, so a value broken over two lines is missed, and of a private key it marks the first line only.
@@ -70,41 +66,31 @@ This is optional and off until you fill it in. You type the address of a service
 Each pattern is one entry of `RULES` in `index.html`: a name, how bad it is, the regular expression, and what to do. The table on the page is drawn from the same list. `node tests/scan.test.js` asks the page's own code what it finds in a few lines, so run it after a change.
 
 <!-- about -->
-## The author and the book
+## In my textbook
 
-<a href="https://cyberingulf.3li.info/"><img src="about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
+<a href="https://cyberingulf.3li.info/"><img src="about/books-en.webp" width="280" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-Kashif is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
+The chapter on data protection in my textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/), explains data loss prevention. Kashif is the smallest example of it, and students can try it on a text of their own. When a key with a new shape appears, it is added here first.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). Kashif knows each kind of key by its shape and by the steps that revoke it. A new kind that shows up in leaked files is added here and to the pages of the book on data loss prevention. It adds:
-
-- What a developer does when a key leaks: revoke it before investigating, read the log of its use, then clean the history of the repository (chapter 9, Application Security and Open Banking)
-- Checking a file or a message before it is shared, for the account numbers, cards and addresses that the data chapter is about (chapter 10, Data Protection and Privacy Engineering)
-- A practical lesson for awareness sessions that anyone can try, on a sample with several secrets in it (chapter 21, People, Culture and Workforce)
-
-The [About page](https://siteq8.github.io/Kashif/about/) shows where each of these lands in the book.
+Kashif is the work of [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait. [My other tools](https://github.3li.info/)
 
 <br clear="both">
 
 <div dir="rtl">
 
-## عن الأداة والكتاب
+## بالعربية
 
-<a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+<!-- film-ar -->
+افحص النص قبل أن ترسله، فقد يكون فيه مفتاح سري أو رقم بطاقة.
 
-كاشف صفحة تلصق فيها شيفرة أو سجلا أو محادثة قبل أن ترسلها، فتدلك على ما تتعرف عليه من مفاتيح وكلمات مرور وأرقام بطاقات وتبين ما تفعله بكل منها، والفحص كله داخل متصفحك.
+**[افتحها](https://siteq8.github.io/Kashif/)** | [شرحها](https://siteq8.github.io/Kashif/about/ar/)
+<!-- /film-ar -->
 
-الأداة من إعداد [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+<a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="280" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+فصل أمن البيانات في كتابي [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/) يشرح أدوات منع تسريب البيانات، وكاشف أصغر مثال عليها يجربه الطالب على نص من عنده، وإذا ظهر نوع جديد من المفاتيح أضفت شكله هنا أولا.
 
-يعرف كاشف كل نوع من المفاتيح بشكله وخطوات إلغائه، والنوع الجديد الذي يظهر في الملفات المسربة يضاف إليه وإلى شرح منع تسريب البيانات في الكتاب.
-
-- ما يفعله المطور حين يتسرب مفتاحه: يلغيه قبل أن يحقق، ثم يقرأ سجل استخدامه، ثم ينظف تاريخ المستودع (الفصل 9، أمن التطبيقات والتطوير الآمن)
-- فحص الملف أو الرسالة قبل المشاركة، بحثا عن أرقام الآيبان والبطاقات وعناوين البريد التي يتكلم عنها فصل البيانات (الفصل 11، أمن البيانات والخصوصية)
-- درس عملي في التوعية يجربه غير المختص، بعينة فيها أكثر من سر واحد (الفصل 17، العنصر البشري والتوعية الأمنية)
-
-في [صفحة عن الأداة](https://siteq8.github.io/Kashif/about/ar/) موضع كل إضافة من فصول الكتاب.
+كاشف من عمل [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات في الكويت، و[هذه بقية أدواتي](https://github.3li.info/ar/).
 
 <br clear="both">
 
